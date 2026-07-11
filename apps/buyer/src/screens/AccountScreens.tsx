@@ -1,0 +1,180 @@
+import { Ionicons } from '@expo/vector-icons';
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Button, EmptyState, NomiMark, Screen, Text } from '../components/ui';
+import { useApp } from '../store/AppContext';
+import { colors, fonts, radii, spacing } from '../theme';
+import type { MainTabsParamList, RootStackParamList } from '../types';
+
+type OrdersProps = CompositeScreenProps<BottomTabScreenProps<MainTabsParamList, 'Pedidos'>, NativeStackScreenProps<RootStackParamList>>;
+
+const demoOrders = [
+  { id: 'PED-2407-01', seller: 'Casa Mombacho', status: 'En centro de clasificación', time: 'Entrega estimada: jueves 18 de julio', icon: 'git-compare-outline' as const, active: true },
+  { id: 'PED-2407-02', seller: 'Tecno Centro NI', status: 'Confirmación del vendedor', time: 'Esperando disponibilidad · hasta 24 h', icon: 'time-outline' as const, active: false },
+];
+
+export function OrdersScreen({ navigation }: OrdersProps) {
+  const { isAuthenticated } = useApp();
+  if (!isAuthenticated) return <Screen><Text style={styles.pageTitle}>Mis pedidos</Text><EmptyState icon="receipt-outline" title="Ingresá para ver tus pedidos" body="Encontrarás el seguimiento y detalle de cada entrega en un solo lugar." action={<Button label="Iniciar sesión" onPress={() => navigation.navigate('Auth', { mode: 'login' })} />} /></Screen>;
+  return (
+    <Screen>
+      <Text style={styles.pageTitle}>Mis pedidos</Text>
+      <View style={styles.purchaseCard}><View><Text style={styles.purchaseEyebrow}>COMPRA NOMI-2407</Text><Text style={styles.purchaseTitle}>2 pedidos · 2 vendedores</Text></View><Ionicons name="chevron-forward" size={20} color={colors.muted} /></View>
+      {demoOrders.map((order) => (
+        <Pressable key={order.id} onPress={() => navigation.navigate('OrderTracking', { orderId: order.id })} style={styles.orderCard}>
+          <View style={[styles.orderIcon, order.active && styles.orderIconActive]}><Ionicons name={order.icon} size={26} color={order.active ? colors.white : colors.tealDark} /></View>
+          <View style={styles.orderCopy}><Text style={styles.orderId}>{order.id}</Text><Text style={styles.orderSeller}>{order.seller}</Text><Text style={[styles.orderStatus, order.active && styles.orderStatusActive]}>{order.status}</Text><Text style={styles.orderTime}>{order.time}</Text></View>
+          <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+        </Pressable>
+      ))}
+      <View style={styles.helpCard}><Ionicons name="headset-outline" size={25} color={colors.tealDark} /><View style={styles.helpCopy}><Text style={styles.helpTitle}>¿Necesitás ayuda?</Text><Text style={styles.helpBody}>Podés solicitar ayuda desde el detalle de cada pedido.</Text></View></View>
+    </Screen>
+  );
+}
+
+export function OrderTrackingScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'OrderTracking'>) {
+  const active = route.params.orderId.endsWith('01');
+  return (
+    <Screen style={styles.trackingScreen}>
+      <View style={styles.trackingTop}><Pressable onPress={() => navigation.goBack()} style={styles.back}><Ionicons name="arrow-back" size={22} color={colors.ink} /></Pressable><Text style={styles.trackingTitle}>Seguimiento</Text><Pressable><Ionicons name="help-circle-outline" size={24} color={colors.ink} /></Pressable></View>
+      <View style={styles.journeyHero}>
+        <View style={styles.journeyOrb} />
+        <Text style={styles.journeyEyebrow}>RUTA DEL PEDIDO</Text>
+        <Text style={styles.journeyCode}>{route.params.orderId}</Text>
+        <View style={styles.journeyNodes}>
+          <View style={styles.journeyLine} />
+          <JourneyNode icon="storefront-outline" label="Vendedor" complete />
+          <JourneyNode icon="git-compare-outline" label="Centro NOMI" complete={active} />
+          <JourneyNode icon="home-outline" label="Tu dirección" />
+        </View>
+      </View>
+      <View style={styles.trackingCard}>
+        <Text style={styles.trackingEyebrow}>ESTADO ACTUAL</Text>
+        <Text style={styles.trackingStatus}>{active ? 'Clasificando para la ruta de entrega' : 'Esperando confirmación de disponibilidad'}</Text>
+        <Text style={styles.trackingEta}>{active ? 'Entrega estimada: jueves 18 de julio' : 'El vendedor tiene hasta 24 horas para confirmar'}</Text>
+        <View style={styles.trackingNote}><Ionicons name="information-circle-outline" size={20} color={colors.tealDark} /><Text style={styles.trackingNoteText}>{active ? 'El seguimiento GPS aparecerá cuando el pedido salga a última milla.' : 'Si el producto no está disponible, el pago protegido se reversa automáticamente.'}</Text></View>
+        <View style={styles.timeline}>
+          <TimelineItem label="Compra y pago protegidos" detail="Lunes · 10:12 a. m." complete />
+          <TimelineItem label="Disponibilidad confirmada" detail={active ? 'Lunes · 4:20 p. m.' : 'Pendiente del vendedor'} complete={active} />
+          <TimelineItem label="Recolectado por NOMI Logística" detail={active ? 'Martes · 11:05 a. m.' : 'Se programará al confirmar'} complete={active} />
+          <TimelineItem label="Centro de clasificación Managua" detail={active ? 'Procesando para la siguiente ruta' : 'Pendiente'} complete={active} />
+          <TimelineItem label="Salida a última milla" detail="Pendiente" />
+          <TimelineItem label="Entregado y listo para confirmar" detail="Pendiente" />
+        </View>
+        <View style={styles.logisticsCard}><View style={styles.logisticsIcon}><Ionicons name="cube-outline" size={24} color={colors.tealDark} /></View><View style={styles.logisticsCopy}><Text style={styles.logisticsTitle}>NOMI Logística</Text><Text style={styles.logisticsBody}>Código de seguimiento: NM-0718-2407</Text></View><Ionicons name="copy-outline" size={19} color={colors.muted} /></View>
+        <Button label="Solicitar ayuda" secondary icon="chatbubble-ellipses-outline" />
+      </View>
+    </Screen>
+  );
+}
+
+function JourneyNode({ icon, label, complete = false }: { icon: keyof typeof Ionicons.glyphMap; label: string; complete?: boolean }) {
+  return <View style={styles.journeyNode}><View style={[styles.journeyNodeIcon, complete && styles.journeyNodeIconComplete]}><Ionicons name={icon} size={20} color={complete ? colors.white : colors.ink} /></View><Text style={[styles.journeyNodeLabel, complete && styles.journeyNodeLabelComplete]}>{label}</Text></View>;
+}
+
+function TimelineItem({ label, detail, complete = false }: { label: string; detail: string; complete?: boolean }) {
+  return <View style={styles.timelineItem}><View style={[styles.timelineDot, complete && styles.timelineDotComplete]}>{complete ? <Ionicons name="checkmark" size={12} color={colors.white} /> : null}</View><View style={styles.timelineCopy}><Text style={[styles.timelineLabel, complete && styles.timelineLabelComplete]}>{label}</Text><Text style={styles.timelineDetail}>{detail}</Text></View></View>;
+}
+
+type ProfileProps = CompositeScreenProps<BottomTabScreenProps<MainTabsParamList, 'Cuenta'>, NativeStackScreenProps<RootStackParamList>>;
+
+const menuItems = [
+  ['person-outline', 'Información personal'],
+  ['card-outline', 'Métodos de pago'],
+  ['location-outline', 'Direcciones'],
+  ['heart-outline', 'Favoritos'],
+  ['notifications-outline', 'Notificaciones'],
+  ['shield-checkmark-outline', 'Seguridad y privacidad'],
+  ['document-text-outline', 'Información legal'],
+] as const;
+
+export function ProfileScreen({ navigation }: ProfileProps) {
+  const { isAuthenticated, signOut } = useApp();
+  if (!isAuthenticated) return <Screen><View style={styles.guestHeader}><NomiMark /><Text style={styles.guestTitle}>Tu cuenta NOMI</Text><Text style={styles.guestBody}>Guardá direcciones, seguí pedidos y comprá con pago protegido.</Text><Button label="Iniciar sesión" onPress={() => navigation.navigate('Auth', { mode: 'login' })} /><Button label="Crear cuenta" secondary onPress={() => navigation.navigate('Auth', { mode: 'register' })} /></View></Screen>;
+  return (
+    <Screen style={styles.profileScreen}>
+      <LinearGradient colors={[colors.inkDeep, colors.tealDark]} style={styles.profileHeader}><NomiMark light /><View style={styles.profileIdentity}><View style={styles.profileAvatar}><Text style={styles.profileInitials}>ML</Text></View><View><Text style={styles.profileName}>María López</Text><Text style={styles.profileEmail}>maria@correo.com</Text></View></View></LinearGradient>
+      <View style={styles.menu}>{menuItems.map(([icon, label]) => <Pressable key={label} style={styles.menuItem}><View style={styles.menuIcon}><Ionicons name={icon} size={21} color={colors.tealDark} /></View><Text style={styles.menuLabel}>{label}</Text><Ionicons name="chevron-forward" size={18} color={colors.muted} /></Pressable>)}</View>
+      <View style={styles.sellerInvite}><Ionicons name="storefront-outline" size={29} color={colors.ink} /><View style={styles.sellerInviteCopy}><Text style={styles.sellerInviteTitle}>¿Tenés un negocio?</Text><Text style={styles.sellerInviteBody}>El registro de vendedor usa un proceso de verificación independiente.</Text></View><Ionicons name="arrow-forward" size={20} color={colors.ink} /></View>
+      <Pressable onPress={signOut} style={styles.signOut}><Ionicons name="log-out-outline" size={20} color={colors.danger} /><Text style={styles.signOutText}>Cerrar sesión</Text></Pressable>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  pageTitle: { fontFamily: fonts.displayHeavy, fontSize: 35, color: colors.ink, marginVertical: spacing.lg, letterSpacing: -0.3 },
+  purchaseCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.mint, padding: spacing.lg, borderRadius: radii.md, marginBottom: spacing.xl },
+  purchaseEyebrow: { color: colors.tealDark, fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1 },
+  purchaseTitle: { color: colors.ink, fontFamily: fonts.displayBold, fontSize: 18, marginTop: 4 },
+  orderCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg, borderBottomWidth: 1, borderBottomColor: colors.line },
+  orderIcon: { width: 54, height: 54, borderRadius: 18, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' },
+  orderIconActive: { backgroundColor: colors.teal },
+  orderCopy: { flex: 1, gap: 3 },
+  orderId: { color: colors.muted, fontFamily: fonts.bodyBold, fontSize: 10 },
+  orderSeller: { color: colors.text, fontFamily: fonts.bodyBold },
+  orderStatus: { color: colors.muted, fontFamily: fonts.bodyBold, fontSize: 13 },
+  orderStatusActive: { color: colors.success },
+  orderTime: { color: colors.muted, fontSize: 12 },
+  helpCard: { flexDirection: 'row', gap: spacing.md, backgroundColor: colors.surface, borderRadius: radii.md, padding: spacing.lg, marginTop: spacing.xl },
+  helpCopy: { flex: 1 },
+  helpTitle: { color: colors.ink, fontFamily: fonts.bodyBold },
+  helpBody: { color: colors.muted, fontSize: 12, lineHeight: 18, marginTop: 3 },
+  trackingScreen: { paddingHorizontal: 0, paddingBottom: 80 },
+  trackingTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.lg, marginBottom: spacing.lg },
+  trackingTitle: { color: colors.ink, fontFamily: fonts.displayBold, fontSize: 21 },
+  back: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  journeyHero: { minHeight: 260, marginHorizontal: spacing.lg, backgroundColor: colors.ink, borderRadius: 26, padding: spacing.xl, overflow: 'hidden' },
+  journeyOrb: { position: 'absolute', width: 190, height: 190, borderRadius: 95, backgroundColor: colors.teal, right: -60, top: -72, opacity: 0.72 },
+  journeyEyebrow: { color: '#8FE0D5', fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.2 },
+  journeyCode: { color: colors.white, fontFamily: fonts.displayHeavy, fontSize: 30, marginTop: 3 },
+  journeyNodes: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 56, position: 'relative' },
+  journeyLine: { position: 'absolute', height: 3, backgroundColor: '#6B9390', left: 36, right: 36, top: 23 },
+  journeyNode: { width: '30%', alignItems: 'center', gap: spacing.sm, zIndex: 2 },
+  journeyNodeIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#DDE9E7', alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.ink },
+  journeyNodeIconComplete: { backgroundColor: colors.teal, borderColor: '#87D9D0' },
+  journeyNodeLabel: { color: '#9FB8B6', fontFamily: fonts.bodySemiBold, fontSize: 10, textAlign: 'center' },
+  journeyNodeLabelComplete: { color: colors.white },
+  trackingCard: { marginTop: -24, backgroundColor: colors.white, borderTopLeftRadius: 26, borderTopRightRadius: 26, padding: spacing.xl },
+  trackingEyebrow: { color: colors.tealDark, fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 1 },
+  trackingStatus: { color: colors.ink, fontFamily: fonts.displayHeavy, fontSize: 29, lineHeight: 31, marginTop: spacing.sm },
+  trackingEta: { color: colors.success, fontFamily: fonts.bodyBold, marginTop: spacing.sm },
+  trackingNote: { flexDirection: 'row', gap: spacing.sm, backgroundColor: colors.mint, borderRadius: radii.md, padding: spacing.md, marginTop: spacing.lg },
+  trackingNoteText: { flex: 1, color: colors.ink, fontSize: 12, lineHeight: 18 },
+  timeline: { marginVertical: spacing.xl },
+  timelineItem: { flexDirection: 'row', gap: spacing.md, minHeight: 65 },
+  timelineDot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  timelineDotComplete: { backgroundColor: colors.teal, borderColor: colors.teal },
+  timelineCopy: { flex: 1, borderLeftWidth: 1, borderLeftColor: colors.line, paddingLeft: spacing.lg, marginLeft: -25, paddingBottom: spacing.lg },
+  timelineLabel: { color: colors.muted, fontFamily: fonts.bodySemiBold, paddingLeft: spacing.md },
+  timelineLabelComplete: { color: colors.text },
+  timelineDetail: { color: colors.muted, fontSize: 12, marginTop: 4, paddingLeft: spacing.md },
+  logisticsCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderColor: colors.line, borderRadius: radii.md, padding: spacing.md, marginBottom: spacing.lg },
+  logisticsIcon: { width: 46, height: 46, borderRadius: 15, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' },
+  logisticsCopy: { flex: 1 },
+  logisticsTitle: { color: colors.text, fontFamily: fonts.bodyBold },
+  logisticsBody: { color: colors.muted, fontSize: 12, marginTop: 3 },
+  guestHeader: { paddingTop: 70, gap: spacing.lg },
+  guestTitle: { color: colors.ink, fontFamily: fonts.displayHeavy, fontSize: 37, marginTop: spacing.xl },
+  guestBody: { color: colors.muted, fontSize: 16, lineHeight: 24, marginBottom: spacing.md },
+  profileScreen: { paddingHorizontal: 0 },
+  profileHeader: { padding: spacing.xl, paddingTop: spacing.lg, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
+  profileIdentity: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', marginTop: spacing.xl },
+  profileAvatar: { width: 62, height: 62, borderRadius: 31, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  profileInitials: { color: colors.ink, fontFamily: fonts.displayBold, fontSize: 19 },
+  profileName: { color: colors.white, fontFamily: fonts.displayBold, fontSize: 25 },
+  profileEmail: { color: '#D2E6E3', marginTop: 4 },
+  menu: { paddingHorizontal: spacing.lg, marginTop: spacing.lg },
+  menuItem: { flexDirection: 'row', alignItems: 'center', minHeight: 58, borderBottomWidth: 1, borderBottomColor: colors.line },
+  menuIcon: { width: 36 },
+  menuLabel: { flex: 1, color: colors.text, fontFamily: fonts.bodySemiBold },
+  sellerInvite: { margin: spacing.lg, padding: spacing.lg, borderRadius: radii.lg, backgroundColor: colors.mint, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  sellerInviteCopy: { flex: 1 },
+  sellerInviteTitle: { color: colors.ink, fontFamily: fonts.bodyBold },
+  sellerInviteBody: { color: colors.muted, fontSize: 12, lineHeight: 17, marginTop: 4 },
+  signOut: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', marginHorizontal: spacing.lg, marginTop: spacing.md },
+  signOutText: { color: colors.danger, fontFamily: fonts.bodyBold },
+});

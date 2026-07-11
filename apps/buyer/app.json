@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "NOMI",
+    "slug": "nomi-buyer",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "ni.nomi.buyer"
+    },
+    "splash": {
+      "backgroundColor": "#063B3D"
+    },
+    "plugins": [
+      "expo-font"
+    ]
+  }
+}

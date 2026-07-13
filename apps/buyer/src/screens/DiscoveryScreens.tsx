@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { CompositeScreenProps } from '@react-navigation/native';
+import { useFocusEffect, type CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, FlatList, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Animated, FlatList, InteractionManager, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 
+import { StoreCard } from '../components/StoreCard';
 import { ActionSectionHeader, Button, EmptyState, IconButton, NomiMark, ProductCard, Screen, SearchBar, SectionHeader, Text } from '../components/ui';
 import { categories, products, sellers } from '../data/catalog';
 import { useApp } from '../store/AppContext';
@@ -13,7 +14,9 @@ import type { MainTabsParamList, RootStackParamList } from '../types';
 
 type HomeProps = CompositeScreenProps<BottomTabScreenProps<MainTabsParamList, 'Inicio'>, NativeStackScreenProps<RootStackParamList>>;
 const useNativeDriver = Platform.OS !== 'web';
-const filterSheetClosedY = 620;
+const filterSheetExpandedY = 0;
+const filterSheetRestingY = 108;
+const filterSheetClosedY = 720;
 
 export function HomeScreen({ navigation }: HomeProps) {
   const { isAuthenticated, selectedAddress, unreadNotificationCount } = useApp();
@@ -45,7 +48,7 @@ export function HomeScreen({ navigation }: HomeProps) {
         <View style={styles.locationCopy}><Text style={styles.locationLabel}>Entregar en</Text><Text numberOfLines={1} style={styles.locationValue}>{selectedAddress.label} · {selectedAddress.neighborhood}, {selectedAddress.municipality}</Text></View>
         <Ionicons name="chevron-down" size={17} color={colors.muted} />
       </Pressable>
-      <SearchBar onPress={() => navigation.navigate('Buscar')} />
+      <SearchBar onPress={() => navigation.navigate('Buscar', { focusSearch: true, focusRequestId: Date.now() })} />
       <Animated.View style={[styles.hero, { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }]}>
         <View style={styles.heroCopy}><Text style={styles.heroEyebrow}>COMPRÁ LOCAL</Text><Text style={styles.heroTitle}>Lo bueno está más cerca</Text><Text style={styles.heroBody}>Productos de Managua con entrega rastreable.</Text><Pressable accessibilityRole="button" onPress={() => navigation.navigate('Buscar')} style={styles.heroButton}><Text style={styles.heroButtonText}>Explorar</Text></Pressable></View>
         <Animated.View style={[styles.heroArt, { transform: [{ translateY: float }] }]}><View style={styles.heroOrb} /><View style={styles.heroBag}><Ionicons name="bag-handle" size={58} color={colors.white} /></View></Animated.View>
@@ -66,9 +69,9 @@ export function HomeScreen({ navigation }: HomeProps) {
       </ScrollView>
       <ActionSectionHeader title="Destacados para vos" action="Ver más" onAction={() => navigation.navigate('Buscar')} />
       <FlatList horizontal data={featured} keyExtractor={(item) => item.id} renderItem={({ item }) => <ProductCard product={item} onPress={() => navigation.navigate('Product', { productId: item.id })} />} showsHorizontalScrollIndicator={false} />
-      <ActionSectionHeader title="Tiendas que te van a gustar" action="Conocer" onAction={() => navigation.navigate('SellerStore', { sellerId: sellers[0]!.id })} />
+      <ActionSectionHeader title="Tiendas que te van a gustar" action="Ver todas" onAction={() => navigation.navigate('StoreDirectory')} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.storeRow}>
-        {sellers.slice(0, 4).map((seller) => <Pressable accessibilityRole="button" key={seller.id} onPress={() => navigation.navigate('SellerStore', { sellerId: seller.id })} style={({ pressed }) => [styles.storeCard, pressed && styles.pressed]}><View style={styles.storeIcon}><Ionicons name="storefront-outline" size={22} color={colors.tealDark} /></View><View style={styles.storeCopy}><View style={styles.storeNameRow}><Text numberOfLines={1} style={styles.storeName}>{seller.name}</Text>{seller.verified ? <Ionicons name="checkmark-circle" size={14} color={colors.teal} /> : null}</View><Text style={styles.storeMeta}>{seller.rating} ★ · {seller.salesCount}+ ventas</Text></View><Ionicons name="chevron-forward" size={17} color={colors.muted} /></Pressable>)}
+        {sellers.slice(0, 4).map((seller) => <StoreCard key={seller.id} seller={seller} onPress={() => navigation.navigate('SellerStore', { sellerId: seller.id })} />)}
       </ScrollView>
       <SectionHeader title="De negocios de Managua" />
       <View style={styles.productGrid}>{products.slice(5, 11).map((product) => <ProductCard key={product.id} wide product={product} onPress={() => navigation.navigate('Product', { productId: product.id })} />)}</View>
@@ -85,12 +88,27 @@ export function SearchScreen({ navigation, route }: SearchProps) {
   const [saleOnly, setSaleOnly] = useState(false);
   const [maxPrice, setMaxPrice] = useState(5000);
   const [sort, setSort] = useState<'featured' | 'low' | 'high'>('featured');
+  const searchInputRef = useRef<TextInput>(null);
   const filterSheetY = useRef(new Animated.Value(filterSheetClosedY)).current;
+  const filterSheetSnapY = useRef(filterSheetClosedY);
+  const dragOriginY = useRef(filterSheetClosedY);
+  const snapFilterSheet = useCallback((toValue: number) => {
+    filterSheetSnapY.current = toValue;
+    Animated.spring(filterSheetY, {
+      bounciness: 4,
+      speed: 19,
+      toValue,
+      useNativeDriver: false,
+    }).start();
+  }, [filterSheetY]);
   const openFilters = useCallback(() => {
+    Keyboard.dismiss();
     filterSheetY.setValue(filterSheetClosedY);
+    filterSheetSnapY.current = filterSheetClosedY;
     setFilterOpen(true);
   }, [filterSheetY]);
   const closeFilters = useCallback(() => {
+    filterSheetSnapY.current = filterSheetClosedY;
     Animated.timing(filterSheetY, {
       duration: 210,
       toValue: filterSheetClosedY,
@@ -99,30 +117,36 @@ export function SearchScreen({ navigation, route }: SearchProps) {
       if (finished) setFilterOpen(false);
     });
   }, [filterSheetY]);
+  const toggleFilterSheetPosition = useCallback(() => {
+    snapFilterSheet(filterSheetSnapY.current <= filterSheetRestingY / 2 ? filterSheetRestingY : filterSheetExpandedY);
+  }, [snapFilterSheet]);
   const filterSheetPanResponder = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, gesture) => gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
-    onPanResponderMove: (_, gesture) => filterSheetY.setValue(Math.max(0, gesture.dy)),
+    onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+    onPanResponderGrant: () => {
+      dragOriginY.current = filterSheetSnapY.current;
+      filterSheetY.stopAnimation((value) => {
+        dragOriginY.current = value;
+        filterSheetSnapY.current = value;
+      });
+    },
+    onPanResponderMove: (_, gesture) => {
+      const nextPosition = Math.max(filterSheetExpandedY, Math.min(filterSheetClosedY, dragOriginY.current + gesture.dy));
+      filterSheetY.setValue(nextPosition);
+    },
     onPanResponderRelease: (_, gesture) => {
-      if (gesture.dy > 110 || gesture.vy > 1.1) {
+      const currentPosition = Math.max(filterSheetExpandedY, dragOriginY.current + gesture.dy);
+      const projectedPosition = currentPosition + gesture.vy * 72;
+      if (projectedPosition > 245) {
         closeFilters();
         return;
       }
-      Animated.spring(filterSheetY, {
-        bounciness: 5,
-        speed: 18,
-        toValue: 0,
-        useNativeDriver: false,
-      }).start();
+      snapFilterSheet(projectedPosition > filterSheetRestingY / 2 ? filterSheetRestingY : filterSheetExpandedY);
     },
-    onPanResponderTerminate: () => {
-      Animated.spring(filterSheetY, {
-        bounciness: 5,
-        speed: 18,
-        toValue: 0,
-        useNativeDriver: false,
-      }).start();
+    onPanResponderTerminate: (_, gesture) => {
+      const currentPosition = Math.max(filterSheetExpandedY, dragOriginY.current + gesture.dy);
+      snapFilterSheet(currentPosition > filterSheetRestingY / 2 ? filterSheetRestingY : filterSheetExpandedY);
     },
-  }), [closeFilters, filterSheetY]);
+  }), [closeFilters, filterSheetY, snapFilterSheet]);
   const results = useMemo(() => {
     const filtered = products.filter((product) =>
       (!query || product.title.toLowerCase().includes(query.toLowerCase())) &&
@@ -136,26 +160,35 @@ export function SearchScreen({ navigation, route }: SearchProps) {
   }, [category, maxPrice, query, saleOnly, sort]);
   const activeFilters = Number(saleOnly) + Number(maxPrice < 5000) + Number(sort !== 'featured');
 
+  useFocusEffect(useCallback(() => {
+    if (!route.params?.focusSearch) return undefined;
+    let focusTimer: ReturnType<typeof setTimeout> | undefined;
+    const interaction = InteractionManager.runAfterInteractions(() => {
+      focusTimer = setTimeout(() => {
+        searchInputRef.current?.focus();
+        navigation.setParams({ focusSearch: undefined, focusRequestId: undefined });
+      }, Platform.OS === 'web' ? 320 : 80);
+    });
+    return () => {
+      interaction.cancel();
+      if (focusTimer) clearTimeout(focusTimer);
+    };
+  }, [navigation, route.params?.focusRequestId, route.params?.focusSearch]));
+
   useEffect(() => {
     if (route.params?.categoryId) setCategory(route.params.categoryId);
   }, [route.params?.categoryId]);
 
   useEffect(() => {
     if (!filterOpen) return;
-    const animation = Animated.spring(filterSheetY, {
-      bounciness: 4,
-      speed: 19,
-      toValue: 0,
-      useNativeDriver: false,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [filterOpen, filterSheetY]);
+    snapFilterSheet(filterSheetExpandedY);
+    return () => filterSheetY.stopAnimation();
+  }, [filterOpen, filterSheetY, snapFilterSheet]);
 
   return (
     <Screen>
       <Text style={styles.pageTitle}>Encontrá lo que buscás</Text>
-      <SearchBar value={query} onChangeText={setQuery} onFilterPress={openFilters} />
+      <SearchBar inputRef={searchInputRef} value={query} onChangeText={setQuery} onFilterPress={openFilters} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         <Pressable accessibilityRole="button" accessibilityState={{ selected: !category }} onPress={() => setCategory(null)} style={[styles.chip, !category && styles.chipActive]}><Text style={[styles.chipText, !category && styles.chipTextActive]}>Todo</Text></Pressable>
         {categories.map((item) => <Pressable accessibilityRole="button" accessibilityState={{ selected: category === item.id }} key={item.id} onPress={() => setCategory(item.id)} style={[styles.chip, category === item.id && styles.chipActive]}><Text style={[styles.chipText, category === item.id && styles.chipTextActive]}>{item.name}</Text></Pressable>)}
@@ -167,9 +200,9 @@ export function SearchScreen({ navigation, route }: SearchProps) {
           <Pressable accessibilityLabel="Cerrar filtros" accessibilityRole="button" onPress={closeFilters} style={styles.modalBackdrop} />
           <View style={styles.filterSheetFrame}>
             <Animated.View style={[styles.filterSheet, { transform: [{ translateY: filterSheetY }] }]}>
-              <View accessibilityHint="Deslizá hacia abajo para cerrar" accessibilityLabel="Deslizar para cerrar filtros" accessible style={styles.sheetDragZone} {...filterSheetPanResponder.panHandlers}>
+              <Pressable accessibilityHint="Deslizá hacia arriba para expandir o hacia abajo para minimizar y cerrar" accessibilityLabel="Ajustar altura de filtros" accessibilityRole="button" onPress={toggleFilterSheetPosition} style={styles.sheetDragZone} {...filterSheetPanResponder.panHandlers}>
                 <View style={styles.sheetHandle} />
-              </View>
+              </Pressable>
               <ScrollView contentContainerStyle={styles.filterContent} showsVerticalScrollIndicator={false}>
               <View style={styles.sheetHeader}><View><Text style={styles.sheetEyebrow}>PERSONALIZÁ TU BÚSQUEDA</Text><Text style={styles.sheetTitle}>Filtros</Text></View><Pressable accessibilityLabel="Cerrar filtros" accessibilityRole="button" onPress={closeFilters} style={styles.sheetClose}><Ionicons name="close" size={22} color={colors.ink} /></Pressable></View>
               <View style={styles.filterSection}><Text style={styles.filterLabel}>Ordenar por</Text><View style={styles.optionWrap}>{([['featured', 'Relevancia'], ['low', 'Menor precio'], ['high', 'Mayor precio']] as const).map(([value, label]) => <Pressable accessibilityRole="radio" accessibilityState={{ checked: sort === value }} key={value} onPress={() => setSort(value)} style={[styles.filterOption, sort === value && styles.filterOptionActive]}><Text style={[styles.filterOptionText, sort === value && styles.filterOptionTextActive]}>{label}</Text></Pressable>)}</View></View>
@@ -213,12 +246,6 @@ const styles = StyleSheet.create({
   categoryIcon: { width: 62, height: 62, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   categoryName: { fontFamily: fonts.bodySemiBold, fontSize: 11, lineHeight: 14, color: colors.text, textAlign: 'center' },
   storeRow: { gap: spacing.md, paddingRight: spacing.lg },
-  storeCard: { width: 285, minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderColor: colors.line, borderRadius: radii.lg, padding: spacing.md, backgroundColor: colors.white },
-  storeIcon: { width: 46, height: 46, borderRadius: 16, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' },
-  storeCopy: { flex: 1 },
-  storeNameRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  storeName: { flexShrink: 1, color: colors.text, fontFamily: fonts.bodyBold, fontSize: 13 },
-  storeMeta: { color: colors.muted, fontSize: 10, marginTop: 4 },
   pressed: { opacity: 0.75, transform: [{ scale: 0.985 }] },
   productGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   pageTitle: { fontFamily: fonts.displayHeavy, fontSize: 34, color: colors.ink, marginVertical: spacing.lg, letterSpacing: -0.3 },
@@ -238,7 +265,7 @@ const styles = StyleSheet.create({
   filterSheetFrame: { width: Platform.OS === 'web' ? 430 : '100%', maxWidth: '100%', maxHeight: '88%', alignSelf: 'center' },
   filterSheet: { width: '100%', maxHeight: '100%', backgroundColor: colors.white, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: spacing.xl, paddingBottom: 34, overflow: 'hidden' },
   filterContent: { paddingBottom: spacing.sm },
-  sheetDragZone: { minHeight: 34, alignItems: 'center', justifyContent: 'center' },
+  sheetDragZone: { minHeight: 46, alignItems: 'center', justifyContent: 'center' },
   sheetHandle: { width: 48, height: 5, borderRadius: 3, backgroundColor: '#C8D1D1' },
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xl },
   sheetEyebrow: { color: colors.tealDark, fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.2 },

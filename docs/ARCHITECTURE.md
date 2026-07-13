@@ -61,6 +61,14 @@ La implementación conserva los rasgos reconocibles del Figma: verde petróleo, 
 
 Blinker se reserva para titulares, cifras y mensajes expresivos. Inter es la tipografía base para controles, formularios, navegación y textos informativos.
 
+## Escaparates configurables
+
+Cada vendedor contiene un objeto `storefront` que describe solamente opciones seguras de presentación: lema, categorías, colores aprobados, ícono y nombre de la colección destacada. La aplicación compradora usa esos datos para diferenciar las tiendas sin duplicar pantallas ni permitir que cambien la navegación principal.
+
+La futura aplicación de vendedor editará esa configuración mediante plantillas de NOMI. NOMI continuará controlando tipografías, estructura, botones, accesibilidad, estados de compra y componentes de producto. No se plantea un constructor libre de páginas para la primera versión.
+
+El directorio de tiendas agrupa vendedores por las categorías declaradas en `storefront.categoryIds`. Las tarjetas completas abren la tienda correspondiente; la acción `Ver todas` abre el directorio y nunca selecciona un vendedor por defecto.
+
 ## Reglas compradoras
 
 Las reglas operativas simuladas del candidato visual 0.2 están documentadas en `docs/BUYER_EXPERIENCE_RULES.md`. Los cálculos visibles de entrega viven en `src/domain/commerce.ts` para evitar fórmulas duplicadas entre carrito, checkout y detalle.

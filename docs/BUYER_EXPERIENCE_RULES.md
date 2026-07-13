@@ -106,6 +106,10 @@ Mientras no existan mapas ni coordenadas, la distancia es una banda aproximada d
 - Cambiar cantidades debe recalcular productos y entregas sin recargar la aplicación.
 - Los estados vacíos deben ofrecer una acción útil.
 - Ninguna tarjeta debe depender de que un título ocupe exactamente una o dos líneas.
+- Tocar la barra de búsqueda en Inicio debe abrir Buscar con el campo enfocado; entrar desde el dock no debe abrir el teclado automáticamente.
+- La tarjeta completa de una tienda debe abrir su escaparate. `Ver todas` debe llevar al directorio de tiendas por categorías.
+- El panel de filtros debe seguir el gesto vertical, permitir posiciones expandida y reducida, y cerrarse con un arrastre descendente claro.
+- La personalización del escaparate puede cambiar contenido y acentos aprobados, pero no las fuentes, controles o reglas de navegación de NOMI.
 - Blinker se reserva para títulos expresivos; Inter se usa para el resto de la interfaz.
 - El contenido debe continuar siendo legible en el ancho reducido de un iPhone y en la vista web de 430 px.
 

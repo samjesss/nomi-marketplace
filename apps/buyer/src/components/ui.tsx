@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { PropsWithChildren, ReactNode } from 'react';
+import type { PropsWithChildren, ReactNode, RefObject } from 'react';
 import {
   Platform,
   Pressable,
@@ -239,11 +239,13 @@ export function SearchBar({
   onChangeText,
   onPress,
   onFilterPress,
+  inputRef,
 }: {
   value?: string;
   onChangeText?: (value: string) => void;
   onPress?: () => void;
   onFilterPress?: () => void;
+  inputRef?: RefObject<TextInput | null>;
 }) {
   return (
     <View style={styles.searchBar}>
@@ -259,6 +261,7 @@ export function SearchBar({
           placeholder="¿Qué estás buscando?"
           placeholderTextColor={colors.muted}
           returnKeyType="search"
+          ref={inputRef}
           style={styles.searchInput}
           value={value}
         />

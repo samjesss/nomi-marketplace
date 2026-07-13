@@ -18,6 +18,15 @@ export type Seller = {
   salesCount: number;
   memberSince: string;
   logisticsZone: 'central' | 'outer';
+  storefront: {
+    tagline: string;
+    categoryIds: string[];
+    primaryColor: string;
+    secondaryColor: string;
+    accentColor: string;
+    icon: string;
+    collectionTitle: string;
+  };
 };
 
 export type Product = {
@@ -98,6 +107,7 @@ export type RootStackParamList = {
   OrderSuccess: { purchaseId: string; orders: { id: string; sellerName: string }[] };
   OrderTracking: { orderId: string };
   SellerStore: { sellerId: string };
+  StoreDirectory: undefined;
   Reviews: { productId: string };
   Addresses: { selectMode?: boolean } | undefined;
   Notifications: undefined;
@@ -112,7 +122,7 @@ export type RootStackParamList = {
 
 export type MainTabsParamList = {
   Inicio: undefined;
-  Buscar: { categoryId?: string } | undefined;
+  Buscar: { categoryId?: string; focusSearch?: boolean; focusRequestId?: number } | undefined;
   Carrito: undefined;
   Pedidos: undefined;
   Cuenta: undefined;

@@ -22,6 +22,7 @@ import { PersonalInfoScreen } from '../screens/PersonalInfoScreen';
 import { ReviewsScreen } from '../screens/ReviewsScreen';
 import { SellerInfoScreen } from '../screens/SellerInfoScreen';
 import { SellerStoreScreen } from '../screens/SellerStoreScreen';
+import { StoreDirectoryScreen } from '../screens/StoreDirectoryScreen';
 import { SupportScreen } from '../screens/SupportScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -75,6 +76,7 @@ export function AppNavigator() {
         <Stack.Screen name="OrderSuccess" component={OrderSuccessScreen} options={{ gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
         <Stack.Screen name="SellerStore" component={SellerStoreScreen} />
+        <Stack.Screen name="StoreDirectory" component={StoreDirectoryScreen} />
         <Stack.Screen name="Reviews" component={ReviewsScreen} />
         <Stack.Screen name="Addresses" component={AddressesScreen} options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="Notifications" component={NotificationsScreen} />

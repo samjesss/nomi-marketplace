@@ -22,31 +22,67 @@ export const sellers: Seller[] = [
     id: 's1', name: 'Casa Mombacho', location: 'Carretera a Masaya', rating: 4.8, verified: true,
     description: 'Objetos para el hogar seleccionados por su diseño, durabilidad y origen local.',
     responseTime: 'Responde en menos de 2 h', salesCount: 482, memberSince: '2025', logisticsZone: 'outer',
+    storefront: {
+      tagline: 'Diseño sereno para hacer hogar',
+      categoryIds: ['home', 'kids'],
+      primaryColor: '#173D38', secondaryColor: '#8A5B3D', accentColor: '#E7C9A6',
+      icon: 'home-outline', collectionTitle: 'Esenciales de Casa Mombacho',
+    },
   },
   {
     id: 's2', name: 'Tecno Centro NI', location: 'Metrocentro, Managua', rating: 4.7, verified: true,
     description: 'Tecnología y accesorios con garantía del vendedor y soporte en Managua.',
     responseTime: 'Responde en menos de 1 h', salesCount: 1260, memberSince: '2024', logisticsZone: 'central',
+    storefront: {
+      tagline: 'Tecnología confiable, cerca de vos',
+      categoryIds: ['tech', 'phones', 'vehicles'],
+      primaryColor: '#0B2450', secondaryColor: '#146C7A', accentColor: '#9CE5E7',
+      icon: 'hardware-chip-outline', collectionTitle: 'Tecnología para todos los días',
+    },
   },
   {
     id: 's3', name: 'Luna Boutique', location: 'Los Robles, Managua', rating: 4.9, verified: true,
     description: 'Moda contemporánea y piezas versátiles elegidas para el clima de Nicaragua.',
     responseTime: 'Responde en menos de 1 h', salesCount: 734, memberSince: '2025', logisticsZone: 'central',
+    storefront: {
+      tagline: 'Piezas frescas para tu propio estilo',
+      categoryIds: ['fashion', 'beauty'],
+      primaryColor: '#4A2545', secondaryColor: '#9A4B70', accentColor: '#F1B5CF',
+      icon: 'sparkles-outline', collectionTitle: 'La selección de Luna',
+    },
   },
   {
     id: 's4', name: 'Mercadito Local', location: 'Altamira, Managua', rating: 4.6, verified: true,
     description: 'Productos cotidianos de marcas y emprendimientos nicaragüenses.',
     responseTime: 'Responde en menos de 3 h', salesCount: 918, memberSince: '2024', logisticsZone: 'central',
+    storefront: {
+      tagline: 'Lo cotidiano, elegido localmente',
+      categoryIds: ['grocery', 'pets', 'sports'],
+      primaryColor: '#28472F', secondaryColor: '#708A3D', accentColor: '#D3E6A6',
+      icon: 'basket-outline', collectionTitle: 'Favoritos del Mercadito',
+    },
   },
   {
     id: 's5', name: 'Taller El Güegüense', location: 'Monseñor Lezcano', rating: 4.9, verified: true,
     description: 'Artesanía hecha en Nicaragua con materiales y técnicas tradicionales.',
     responseTime: 'Responde en menos de 4 h', salesCount: 356, memberSince: '2025', logisticsZone: 'outer',
+    storefront: {
+      tagline: 'Hecho a mano, hecho en Nicaragua',
+      categoryIds: ['crafts', 'wholesale'],
+      primaryColor: '#5A2F20', secondaryColor: '#A85B34', accentColor: '#F0C38D',
+      icon: 'color-palette-outline', collectionTitle: 'Manos de Nicaragua',
+    },
   },
   {
     id: 's6', name: 'Todo Hogar', location: 'Ciudad Jardín, Managua', rating: 4.5, verified: false,
     description: 'Soluciones prácticas para equipar y organizar cada espacio del hogar.',
     responseTime: 'Responde en menos de 5 h', salesCount: 287, memberSince: '2026', logisticsZone: 'central',
+    storefront: {
+      tagline: 'Soluciones simples para cada espacio',
+      categoryIds: ['home', 'hardware', 'appliances'],
+      primaryColor: '#2E3C47', secondaryColor: '#647F79', accentColor: '#C8DCD7',
+      icon: 'grid-outline', collectionTitle: 'Ordená y renová tu hogar',
+    },
   },
 ];
 

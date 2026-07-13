@@ -18,15 +18,39 @@ export const categories: Category[] = [
 ];
 
 export const sellers: Seller[] = [
-  { id: 's1', name: 'Casa Mombacho', location: 'Carretera a Masaya', rating: 4.8, verified: true },
-  { id: 's2', name: 'Tecno Centro NI', location: 'Metrocentro, Managua', rating: 4.7, verified: true },
-  { id: 's3', name: 'Luna Boutique', location: 'Los Robles, Managua', rating: 4.9, verified: true },
-  { id: 's4', name: 'Mercadito Local', location: 'Altamira, Managua', rating: 4.6, verified: true },
-  { id: 's5', name: 'Taller El Güegüense', location: 'Monseñor Lezcano', rating: 4.9, verified: true },
-  { id: 's6', name: 'Todo Hogar', location: 'Ciudad Jardín, Managua', rating: 4.5, verified: false },
+  {
+    id: 's1', name: 'Casa Mombacho', location: 'Carretera a Masaya', rating: 4.8, verified: true,
+    description: 'Objetos para el hogar seleccionados por su diseño, durabilidad y origen local.',
+    responseTime: 'Responde en menos de 2 h', salesCount: 482, memberSince: '2025', logisticsZone: 'outer',
+  },
+  {
+    id: 's2', name: 'Tecno Centro NI', location: 'Metrocentro, Managua', rating: 4.7, verified: true,
+    description: 'Tecnología y accesorios con garantía del vendedor y soporte en Managua.',
+    responseTime: 'Responde en menos de 1 h', salesCount: 1260, memberSince: '2024', logisticsZone: 'central',
+  },
+  {
+    id: 's3', name: 'Luna Boutique', location: 'Los Robles, Managua', rating: 4.9, verified: true,
+    description: 'Moda contemporánea y piezas versátiles elegidas para el clima de Nicaragua.',
+    responseTime: 'Responde en menos de 1 h', salesCount: 734, memberSince: '2025', logisticsZone: 'central',
+  },
+  {
+    id: 's4', name: 'Mercadito Local', location: 'Altamira, Managua', rating: 4.6, verified: true,
+    description: 'Productos cotidianos de marcas y emprendimientos nicaragüenses.',
+    responseTime: 'Responde en menos de 3 h', salesCount: 918, memberSince: '2024', logisticsZone: 'central',
+  },
+  {
+    id: 's5', name: 'Taller El Güegüense', location: 'Monseñor Lezcano', rating: 4.9, verified: true,
+    description: 'Artesanía hecha en Nicaragua con materiales y técnicas tradicionales.',
+    responseTime: 'Responde en menos de 4 h', salesCount: 356, memberSince: '2025', logisticsZone: 'outer',
+  },
+  {
+    id: 's6', name: 'Todo Hogar', location: 'Ciudad Jardín, Managua', rating: 4.5, verified: false,
+    description: 'Soluciones prácticas para equipar y organizar cada espacio del hogar.',
+    responseTime: 'Responde en menos de 5 h', salesCount: 287, memberSince: '2026', logisticsZone: 'central',
+  },
 ];
 
-const productSeeds: Omit<Product, 'id' | 'image' | 'reviewCount' | 'description'>[] = [
+const productSeeds: Omit<Product, 'id' | 'image' | 'reviewCount' | 'description' | 'volumeClass' | 'stock'>[] = [
   { sellerId: 's3', categoryId: 'fashion', title: 'Camisa de lino fresca', price: 620, previousPrice: 760, rating: 4.8, colors: ['Azul', 'Blanco', 'Arena'], sizes: ['S', 'M', 'L'], weightKg: 0.3, fragile: false, featured: true },
   { sellerId: 's2', categoryId: 'phones', title: 'Audífonos inalámbricos', price: 1450, rating: 4.7, colors: ['Negro', 'Blanco'], weightKg: 0.2, fragile: true, featured: true },
   { sellerId: 's1', categoryId: 'home', title: 'Set de tazas de cerámica', price: 890, rating: 4.9, colors: ['Verde', 'Crema'], weightKg: 1.8, fragile: true, featured: true },
@@ -54,6 +78,8 @@ export const products: Product[] = Array.from({ length: 30 }, (_, index) => {
     price: seed.price + variant * 80,
     image: `https://picsum.photos/seed/nomi-${index + 1}/900/900`,
     reviewCount: 18 + ((index * 17) % 180),
+    volumeClass: seed.weightKg >= 2 ? 'large' : seed.weightKg >= 0.8 ? 'medium' : 'small',
+    stock: 3 + ((index * 7) % 18),
     description:
       'Seleccionado por un negocio local de Managua. Incluye garantía del vendedor y entrega rastreable con NOMI Logística.',
   };

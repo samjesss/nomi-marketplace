@@ -3,7 +3,7 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Button, EmptyState, NomiMark, Screen, Text } from '../components/ui';
 import { useApp } from '../store/AppContext';
@@ -13,8 +13,8 @@ import type { MainTabsParamList, RootStackParamList } from '../types';
 type OrdersProps = CompositeScreenProps<BottomTabScreenProps<MainTabsParamList, 'Pedidos'>, NativeStackScreenProps<RootStackParamList>>;
 
 const demoOrders = [
-  { id: 'PED-2407-01', seller: 'Casa Mombacho', status: 'En centro de clasificación', time: 'Entrega estimada: jueves 18 de julio', icon: 'git-compare-outline' as const, active: true },
-  { id: 'PED-2407-02', seller: 'Tecno Centro NI', status: 'Confirmación del vendedor', time: 'Esperando disponibilidad · hasta 24 h', icon: 'time-outline' as const, active: false },
+  { id: 'PED-2607-01', seller: 'Casa Mombacho', status: 'En centro de clasificación', time: 'Entrega estimada: jueves 16 de julio', icon: 'git-compare-outline' as const, active: true },
+  { id: 'PED-2607-02', seller: 'Tecno Centro NI', status: 'Confirmación del vendedor', time: 'Esperando disponibilidad · hasta 24 h', icon: 'time-outline' as const, active: false },
 ];
 
 export function OrdersScreen({ navigation }: OrdersProps) {
@@ -23,15 +23,15 @@ export function OrdersScreen({ navigation }: OrdersProps) {
   return (
     <Screen>
       <Text style={styles.pageTitle}>Mis pedidos</Text>
-      <View style={styles.purchaseCard}><View><Text style={styles.purchaseEyebrow}>COMPRA NOMI-2407</Text><Text style={styles.purchaseTitle}>2 pedidos · 2 vendedores</Text></View><Ionicons name="chevron-forward" size={20} color={colors.muted} /></View>
+      <Pressable accessibilityRole="button" onPress={() => navigation.navigate('OrderTracking', { orderId: demoOrders[0]!.id })} style={({ pressed }) => [styles.purchaseCard, pressed && styles.pressed]}><View><Text style={styles.purchaseEyebrow}>COMPRA NOMI-2607</Text><Text style={styles.purchaseTitle}>2 pedidos · 2 vendedores</Text></View><Ionicons name="chevron-forward" size={20} color={colors.muted} /></Pressable>
       {demoOrders.map((order) => (
-        <Pressable key={order.id} onPress={() => navigation.navigate('OrderTracking', { orderId: order.id })} style={styles.orderCard}>
+        <Pressable accessibilityRole="button" key={order.id} onPress={() => navigation.navigate('OrderTracking', { orderId: order.id })} style={styles.orderCard}>
           <View style={[styles.orderIcon, order.active && styles.orderIconActive]}><Ionicons name={order.icon} size={26} color={order.active ? colors.white : colors.tealDark} /></View>
           <View style={styles.orderCopy}><Text style={styles.orderId}>{order.id}</Text><Text style={styles.orderSeller}>{order.seller}</Text><Text style={[styles.orderStatus, order.active && styles.orderStatusActive]}>{order.status}</Text><Text style={styles.orderTime}>{order.time}</Text></View>
           <Ionicons name="chevron-forward" size={20} color={colors.muted} />
         </Pressable>
       ))}
-      <View style={styles.helpCard}><Ionicons name="headset-outline" size={25} color={colors.tealDark} /><View style={styles.helpCopy}><Text style={styles.helpTitle}>¿Necesitás ayuda?</Text><Text style={styles.helpBody}>Podés solicitar ayuda desde el detalle de cada pedido.</Text></View></View>
+      <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Support')} style={({ pressed }) => [styles.helpCard, pressed && styles.pressed]}><Ionicons name="headset-outline" size={25} color={colors.tealDark} /><View style={styles.helpCopy}><Text style={styles.helpTitle}>¿Necesitás ayuda?</Text><Text style={styles.helpBody}>Cancelaciones, devoluciones y problemas con una entrega.</Text></View><Ionicons name="chevron-forward" size={18} color={colors.tealDark} /></Pressable>
     </Screen>
   );
 }
@@ -40,7 +40,7 @@ export function OrderTrackingScreen({ route, navigation }: NativeStackScreenProp
   const active = route.params.orderId.endsWith('01');
   return (
     <Screen style={styles.trackingScreen}>
-      <View style={styles.trackingTop}><Pressable onPress={() => navigation.goBack()} style={styles.back}><Ionicons name="arrow-back" size={22} color={colors.ink} /></Pressable><Text style={styles.trackingTitle}>Seguimiento</Text><Pressable><Ionicons name="help-circle-outline" size={24} color={colors.ink} /></Pressable></View>
+      <View style={styles.trackingTop}><Pressable accessibilityLabel="Volver" accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.back}><Ionicons name="arrow-back" size={22} color={colors.ink} /></Pressable><Text style={styles.trackingTitle}>Seguimiento</Text><Pressable accessibilityLabel="Ayuda con este pedido" accessibilityRole="button" onPress={() => navigation.navigate('Support', { orderId: route.params.orderId })} style={styles.helpIconButton}><Ionicons name="help-circle-outline" size={24} color={colors.ink} /></Pressable></View>
       <View style={styles.journeyHero}>
         <View style={styles.journeyOrb} />
         <Text style={styles.journeyEyebrow}>RUTA DEL PEDIDO</Text>
@@ -55,7 +55,7 @@ export function OrderTrackingScreen({ route, navigation }: NativeStackScreenProp
       <View style={styles.trackingCard}>
         <Text style={styles.trackingEyebrow}>ESTADO ACTUAL</Text>
         <Text style={styles.trackingStatus}>{active ? 'Clasificando para la ruta de entrega' : 'Esperando confirmación de disponibilidad'}</Text>
-        <Text style={styles.trackingEta}>{active ? 'Entrega estimada: jueves 18 de julio' : 'El vendedor tiene hasta 24 horas para confirmar'}</Text>
+        <Text style={styles.trackingEta}>{active ? 'Entrega estimada: jueves 16 de julio' : 'El vendedor tiene hasta 24 horas para confirmar'}</Text>
         <View style={styles.trackingNote}><Ionicons name="information-circle-outline" size={20} color={colors.tealDark} /><Text style={styles.trackingNoteText}>{active ? 'El seguimiento GPS aparecerá cuando el pedido salga a última milla.' : 'Si el producto no está disponible, el pago protegido se reversa automáticamente.'}</Text></View>
         <View style={styles.timeline}>
           <TimelineItem label="Compra y pago protegidos" detail="Lunes · 10:12 a. m." complete />
@@ -65,8 +65,8 @@ export function OrderTrackingScreen({ route, navigation }: NativeStackScreenProp
           <TimelineItem label="Salida a última milla" detail="Pendiente" />
           <TimelineItem label="Entregado y listo para confirmar" detail="Pendiente" />
         </View>
-        <View style={styles.logisticsCard}><View style={styles.logisticsIcon}><Ionicons name="cube-outline" size={24} color={colors.tealDark} /></View><View style={styles.logisticsCopy}><Text style={styles.logisticsTitle}>NOMI Logística</Text><Text style={styles.logisticsBody}>Código de seguimiento: NM-0718-2407</Text></View><Ionicons name="copy-outline" size={19} color={colors.muted} /></View>
-        <Button label="Solicitar ayuda" secondary icon="chatbubble-ellipses-outline" />
+        <Pressable accessibilityRole="button" onPress={() => Share.share({ message: `Seguimiento NOMI ${route.params.orderId} · NM-0716-2607` })} style={styles.logisticsCard}><View style={styles.logisticsIcon}><Ionicons name="cube-outline" size={24} color={colors.tealDark} /></View><View style={styles.logisticsCopy}><Text style={styles.logisticsTitle}>NOMI Logística</Text><Text style={styles.logisticsBody}>Código de seguimiento: NM-0716-2607</Text></View><Ionicons name="share-outline" size={19} color={colors.muted} /></Pressable>
+        <Button label={active ? 'Reportar un problema' : 'Cancelar o pedir ayuda'} secondary icon="chatbubble-ellipses-outline" onPress={() => navigation.navigate('Support', { orderId: route.params.orderId, initialReason: active ? 'damaged' : 'cancel' })} />
       </View>
     </Screen>
   );
@@ -83,24 +83,31 @@ function TimelineItem({ label, detail, complete = false }: { label: string; deta
 type ProfileProps = CompositeScreenProps<BottomTabScreenProps<MainTabsParamList, 'Cuenta'>, NativeStackScreenProps<RootStackParamList>>;
 
 const menuItems = [
-  ['person-outline', 'Información personal'],
-  ['card-outline', 'Métodos de pago'],
-  ['location-outline', 'Direcciones'],
-  ['heart-outline', 'Favoritos'],
-  ['notifications-outline', 'Notificaciones'],
-  ['shield-checkmark-outline', 'Seguridad y privacidad'],
-  ['document-text-outline', 'Información legal'],
+  ['person-outline', 'Información personal', 'personal'],
+  ['card-outline', 'Métodos de pago', 'payments'],
+  ['location-outline', 'Direcciones', 'addresses'],
+  ['heart-outline', 'Favoritos', 'favorites'],
+  ['notifications-outline', 'Notificaciones', 'notifications'],
+  ['shield-checkmark-outline', 'Protección y privacidad', 'protection'],
+  ['document-text-outline', 'Reglas de compra', 'protection'],
 ] as const;
 
 export function ProfileScreen({ navigation }: ProfileProps) {
-  const { isAuthenticated, signOut } = useApp();
+  const { isAuthenticated, signOut, unreadNotificationCount } = useApp();
   if (!isAuthenticated) return <Screen><View style={styles.guestHeader}><NomiMark /><Text style={styles.guestTitle}>Tu cuenta NOMI</Text><Text style={styles.guestBody}>Guardá direcciones, seguí pedidos y comprá con pago protegido.</Text><Button label="Iniciar sesión" onPress={() => navigation.navigate('Auth', { mode: 'login' })} /><Button label="Crear cuenta" secondary onPress={() => navigation.navigate('Auth', { mode: 'register' })} /></View></Screen>;
   return (
     <Screen style={styles.profileScreen}>
       <LinearGradient colors={[colors.inkDeep, colors.tealDark]} style={styles.profileHeader}><NomiMark light /><View style={styles.profileIdentity}><View style={styles.profileAvatar}><Text style={styles.profileInitials}>ML</Text></View><View><Text style={styles.profileName}>María López</Text><Text style={styles.profileEmail}>maria@correo.com</Text></View></View></LinearGradient>
-      <View style={styles.menu}>{menuItems.map(([icon, label]) => <Pressable key={label} style={styles.menuItem}><View style={styles.menuIcon}><Ionicons name={icon} size={21} color={colors.tealDark} /></View><Text style={styles.menuLabel}>{label}</Text><Ionicons name="chevron-forward" size={18} color={colors.muted} /></Pressable>)}</View>
-      <View style={styles.sellerInvite}><Ionicons name="storefront-outline" size={29} color={colors.ink} /><View style={styles.sellerInviteCopy}><Text style={styles.sellerInviteTitle}>¿Tenés un negocio?</Text><Text style={styles.sellerInviteBody}>El registro de vendedor usa un proceso de verificación independiente.</Text></View><Ionicons name="arrow-forward" size={20} color={colors.ink} /></View>
-      <Pressable onPress={signOut} style={styles.signOut}><Ionicons name="log-out-outline" size={20} color={colors.danger} /><Text style={styles.signOutText}>Cerrar sesión</Text></Pressable>
+      <View style={styles.menu}>{menuItems.map(([icon, label, destination]) => <Pressable accessibilityRole="button" key={label} onPress={() => {
+        if (destination === 'personal') navigation.navigate('PersonalInfo');
+        if (destination === 'payments') navigation.navigate('PaymentMethods');
+        if (destination === 'addresses') navigation.navigate('Addresses');
+        if (destination === 'favorites') navigation.navigate('Favorites');
+        if (destination === 'notifications') navigation.navigate('Notifications');
+        if (destination === 'protection') navigation.navigate('BuyerProtection');
+      }} style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}><View style={styles.menuIcon}><Ionicons name={icon} size={21} color={colors.tealDark} /></View><Text style={styles.menuLabel}>{label}</Text>{destination === 'notifications' && unreadNotificationCount ? <View style={styles.menuBadge}><Text style={styles.menuBadgeText}>{unreadNotificationCount}</Text></View> : null}<Ionicons name="chevron-forward" size={18} color={colors.muted} /></Pressable>)}</View>
+      <Pressable accessibilityRole="button" onPress={() => navigation.navigate('SellerInfo')} style={({ pressed }) => [styles.sellerInvite, pressed && styles.pressed]}><Ionicons name="storefront-outline" size={29} color={colors.ink} /><View style={styles.sellerInviteCopy}><Text style={styles.sellerInviteTitle}>¿Tenés un negocio?</Text><Text style={styles.sellerInviteBody}>El registro de vendedor usa un proceso de verificación independiente.</Text></View><Ionicons name="arrow-forward" size={20} color={colors.ink} /></Pressable>
+      <Pressable accessibilityRole="button" onPress={signOut} style={styles.signOut}><Ionicons name="log-out-outline" size={20} color={colors.danger} /><Text style={styles.signOutText}>Cerrar sesión</Text></Pressable>
     </Screen>
   );
 }
@@ -127,6 +134,7 @@ const styles = StyleSheet.create({
   trackingTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.lg, marginBottom: spacing.lg },
   trackingTitle: { color: colors.ink, fontFamily: fonts.displayBold, fontSize: 21 },
   back: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
+  helpIconButton: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   journeyHero: { minHeight: 260, marginHorizontal: spacing.lg, backgroundColor: colors.ink, borderRadius: 26, padding: spacing.xl, overflow: 'hidden' },
   journeyOrb: { position: 'absolute', width: 190, height: 190, borderRadius: 95, backgroundColor: colors.teal, right: -60, top: -72, opacity: 0.72 },
   journeyEyebrow: { color: '#8FE0D5', fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.2 },
@@ -171,10 +179,13 @@ const styles = StyleSheet.create({
   menuItem: { flexDirection: 'row', alignItems: 'center', minHeight: 58, borderBottomWidth: 1, borderBottomColor: colors.line },
   menuIcon: { width: 36 },
   menuLabel: { flex: 1, color: colors.text, fontFamily: fonts.bodySemiBold },
+  menuBadge: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: colors.coral, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', marginRight: spacing.sm },
+  menuBadgeText: { color: colors.white, fontFamily: fonts.bodyBold, fontSize: 10 },
   sellerInvite: { margin: spacing.lg, padding: spacing.lg, borderRadius: radii.lg, backgroundColor: colors.mint, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   sellerInviteCopy: { flex: 1 },
   sellerInviteTitle: { color: colors.ink, fontFamily: fonts.bodyBold },
   sellerInviteBody: { color: colors.muted, fontSize: 12, lineHeight: 17, marginTop: 4 },
   signOut: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', marginHorizontal: spacing.lg, marginTop: spacing.md },
   signOutText: { color: colors.danger, fontFamily: fonts.bodyBold },
+  pressed: { opacity: 0.72, transform: [{ scale: 0.99 }] },
 });

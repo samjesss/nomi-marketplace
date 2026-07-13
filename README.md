@@ -16,7 +16,14 @@ Flujos disponibles:
 - checkout único que produce pedidos independientes;
 - pago protegido y contra entrega simulados;
 - confirmación, listado de pedidos y seguimiento;
-- cuenta compradora y acceso separado al registro de vendedor.
+- cuenta compradora y acceso separado al registro de vendedor;
+- tiendas públicas con catálogo, métricas y seguimiento simulado;
+- direcciones seleccionables y estimación de entrega por vendedor;
+- notificaciones, favoritos, métodos de pago y opiniones verificadas;
+- cancelaciones, devoluciones, daños y solicitudes de soporte simuladas;
+- reglas diferenciadas para pago protegido y contra entrega.
+
+La rama principal contiene actualmente una candidata visual para la versión `0.2.0`; la etiqueta estable continúa siendo `prototype-v0.1` hasta que la nueva experiencia sea aprobada.
 
 ## Estructura
 
@@ -26,6 +33,7 @@ apps/
     src/
       components/         Componentes reutilizables
       data/               Catálogo mock
+      domain/             Reglas puras de compra y entrega
       navigation/         Navegación de stack y tabs
       screens/            Pantallas agrupadas por dominio
       store/              Estado temporal del prototipo
@@ -33,6 +41,7 @@ apps/
       types.ts             Contratos de datos y navegación
 docs/
   ARCHITECTURE.md          Decisiones de producto y arquitectura
+  BUYER_EXPERIENCE_RULES.md Reglas provisionales del comprador
 ```
 
 Los futuros frentes `seller`, `rider` y `admin` se agregarán como aplicaciones hermanas dentro de `apps/`. La lógica y tipos verdaderamente compartidos pasarán a `packages/` cuando aparezca el segundo consumidor real; hacerlo antes añadiría abstracción sin beneficio.
@@ -82,3 +91,4 @@ pnpm --filter @nomi/buyer exec expo export --platform ios
 - `Plan_Implementacion_V1_MVP_NOMI.md`: transición al MVP real.
 - `Plan_Extendido_Roadmap_NOMI.md`: evolución posterior.
 - `Plan_de_Negocio_Extenso_NOMI.md`: estrategia y operación.
+- `docs/BUYER_EXPERIENCE_RULES.md`: reglas provisionales de compra, entrega, pagos y reclamos usadas por el candidato 0.2.

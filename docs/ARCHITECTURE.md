@@ -57,4 +57,10 @@ La implementación inicial leerá datos locales con latencia simulada. Posterior
 
 ## Identidad visual
 
-La implementación conserva los rasgos reconocibles del Figma: verde petróleo, turquesa, blanco, degradados, geometría orgánica y el símbolo de caja. La guía formal de marca se producirá después de estabilizar el prototipo para documentar decisiones comprobadas y no supuestos tempranos.
+La implementación conserva los rasgos reconocibles del Figma: verde petróleo, turquesa, blanco, degradados y geometría orgánica. Por decisión actual, la marca visible usa solamente el nombre `NOMI` como wordmark en Blinker; no se incluye un símbolo de caja. La guía formal de marca se producirá después de estabilizar el prototipo para documentar decisiones comprobadas y no supuestos tempranos.
+
+Blinker se reserva para titulares, cifras y mensajes expresivos. Inter es la tipografía base para controles, formularios, navegación y textos informativos.
+
+## Reglas compradoras
+
+Las reglas operativas simuladas del candidato visual 0.2 están documentadas en `docs/BUYER_EXPERIENCE_RULES.md`. Los cálculos visibles de entrega viven en `src/domain/commerce.ts` para evitar fórmulas duplicadas entre carrito, checkout y detalle.

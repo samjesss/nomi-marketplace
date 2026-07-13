@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { PropsWithChildren, ReactNode } from 'react';
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -28,7 +29,13 @@ export function Screen({
   style,
 }: PropsWithChildren<{ scroll?: boolean; style?: StyleProp<ViewStyle> }>) {
   const content = scroll ? (
-    <ScrollView contentContainerStyle={[styles.screenContent, style]} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      contentContainerStyle={[styles.screenContent, style]}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
       {children}
     </ScrollView>
   ) : (
@@ -70,6 +77,76 @@ export function SectionHeader({ title, action }: { title: string; action?: strin
   );
 }
 
+export function ActionSectionHeader({
+  title,
+  action,
+  onAction,
+}: {
+  title: string;
+  action: string;
+  onAction: () => void;
+}) {
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      <Pressable accessibilityRole="button" hitSlop={8} onPress={onAction} style={({ pressed }) => pressed && styles.inlinePressed}>
+        <Text style={styles.sectionAction}>{action}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export function PageHeader({
+  title,
+  onBack,
+  action,
+  onAction,
+}: {
+  title: string;
+  onBack: () => void;
+  action?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <View style={styles.pageHeader}>
+      <IconButton icon="arrow-back" label="Volver" onPress={onBack} />
+      <Text numberOfLines={1} style={styles.pageHeaderTitle}>{title}</Text>
+      {action && onAction ? (
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={onAction} style={styles.pageHeaderAction}>
+          <Text style={styles.pageHeaderActionText}>{action}</Text>
+        </Pressable>
+      ) : <View style={styles.pageHeaderSpacer} />}
+    </View>
+  );
+}
+
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  badge,
+  light = false,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  badge?: number;
+  light?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      hitSlop={6}
+      onPress={onPress}
+      style={({ pressed }) => [styles.iconButton, light && styles.iconButtonLight, pressed && styles.pressed]}
+    >
+      <Ionicons name={icon} size={21} color={light ? colors.white : colors.ink} />
+      {badge ? <View style={styles.iconBadge}><Text style={styles.iconBadgeText}>{Math.min(badge, 9)}</Text></View> : null}
+    </Pressable>
+  );
+}
+
 export function Button({
   label,
   onPress,
@@ -106,41 +183,82 @@ export function Field({
   placeholder,
   secureTextEntry,
   keyboardType,
+  value,
+  onChangeText,
+  multiline = false,
+  autoFocus = false,
+  maxLength,
 }: {
   label: string;
   placeholder?: string;
   secureTextEntry?: boolean;
   keyboardType?: 'default' | 'email-address' | 'phone-pad';
+  value?: string;
+  onChangeText?: (value: string) => void;
+  multiline?: boolean;
+  autoFocus?: boolean;
+  maxLength?: number;
 }) {
   return (
     <View style={styles.fieldWrap}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput
         autoCapitalize={keyboardType === 'email-address' ? 'none' : 'sentences'}
+        autoFocus={autoFocus}
         keyboardType={keyboardType}
+        maxLength={maxLength}
+        multiline={multiline}
+        onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.muted}
         secureTextEntry={secureTextEntry}
-        style={styles.field}
+        style={[styles.field, multiline && styles.fieldMultiline]}
+        textAlignVertical={multiline ? 'top' : 'center'}
+        value={value}
       />
     </View>
   );
 }
 
-export function SearchBar({ value, onChangeText, onPress }: { value?: string; onChangeText?: (value: string) => void; onPress?: () => void }) {
+export function SearchBar({
+  value,
+  onChangeText,
+  onPress,
+  onFilterPress,
+}: {
+  value?: string;
+  onChangeText?: (value: string) => void;
+  onPress?: () => void;
+  onFilterPress?: () => void;
+}) {
   return (
-    <Pressable onPress={onPress} style={styles.searchBar}>
+    <View style={styles.searchBar}>
       <Ionicons name="search" size={20} color={colors.muted} />
-      <TextInput
-        editable={!onPress}
-        onChangeText={onChangeText}
-        placeholder="¿Qué estás buscando?"
-        placeholderTextColor={colors.muted}
-        style={styles.searchInput}
-        value={value}
-      />
-      <Ionicons name="options-outline" size={21} color={colors.ink} />
-    </Pressable>
+      {onPress ? (
+        <Pressable accessibilityRole="button" onPress={onPress} style={styles.searchTrigger}>
+          <Text style={styles.searchPlaceholder}>¿Qué estás buscando?</Text>
+        </Pressable>
+      ) : (
+        <TextInput
+          accessibilityLabel="Buscar productos"
+          onChangeText={onChangeText}
+          placeholder="¿Qué estás buscando?"
+          placeholderTextColor={colors.muted}
+          returnKeyType="search"
+          style={styles.searchInput}
+          value={value}
+        />
+      )}
+      <Pressable
+        accessibilityLabel="Abrir filtros"
+        accessibilityRole="button"
+        hitSlop={8}
+        onPress={onFilterPress ?? onPress}
+        style={({ pressed }) => [styles.searchFilter, pressed && styles.inlinePressed]}
+      >
+        <Ionicons name="options-outline" size={21} color={colors.ink} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -149,25 +267,29 @@ export function ProductCard({ product, onPress, wide = false }: { product: Produ
   const seller = sellerById(product.sellerId);
   const favorite = favorites.includes(product.id);
   return (
-    <Pressable onPress={onPress} style={[styles.productCard, wide && styles.productCardWide]}>
-      <View>
-        <ProductVisual product={product} style={[styles.productImage, wide && styles.productImageWide]} />
-        <Pressable
-          accessibilityLabel={favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
-          onPress={() => toggleFavorite(product.id)}
-          style={styles.favoriteButton}
-        >
-          <Ionicons name={favorite ? 'heart' : 'heart-outline'} color={favorite ? colors.coral : colors.ink} size={18} />
-        </Pressable>
-        {product.previousPrice ? <View style={styles.discountPill}><Text style={styles.discountText}>Oferta</Text></View> : null}
-      </View>
-      <Text numberOfLines={2} style={styles.productTitle}>{product.title}</Text>
-      <Text style={styles.productPrice}>{formatMoney(product.price)}</Text>
-      <View style={styles.ratingRow}>
-        <Ionicons name="star" color={colors.warning} size={14} />
-        <Text style={styles.ratingText}>{product.rating} · {seller?.name}</Text>
-      </View>
-    </Pressable>
+    <View style={[styles.productCard, wide && styles.productCardWide]}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.productCardMain, pressed && styles.cardPressed]}>
+        <View>
+          <ProductVisual product={product} style={[styles.productImage, wide && styles.productImageWide]} />
+          {product.previousPrice ? <View style={styles.discountPill}><Text style={styles.discountText}>Oferta</Text></View> : null}
+        </View>
+        <Text numberOfLines={2} style={styles.productTitle}>{product.title}</Text>
+        <Text style={styles.productPrice}>{formatMoney(product.price)}</Text>
+        <View style={styles.ratingRow}>
+          <Ionicons name="star" color={colors.warning} size={14} />
+          <Text style={styles.ratingText}>{product.rating} · {seller?.name}</Text>
+        </View>
+      </Pressable>
+      <Pressable
+        accessibilityLabel={favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+        accessibilityRole="button"
+        hitSlop={4}
+        onPress={() => toggleFavorite(product.id)}
+        style={styles.favoriteButton}
+      >
+        <Ionicons name={favorite ? 'heart' : 'heart-outline'} color={favorite ? colors.coral : colors.ink} size={18} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -193,19 +315,35 @@ const styles = StyleSheet.create({
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.xl, marginBottom: spacing.md },
   sectionTitle: { color: colors.text, fontFamily: fonts.displayBold, fontSize: 22 },
   sectionAction: { color: colors.tealDark, fontFamily: fonts.bodyBold, fontSize: 14 },
+  pageHeader: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.lg },
+  pageHeaderTitle: { flex: 1, color: colors.ink, fontFamily: fonts.displayBold, fontSize: 21, textAlign: 'center', marginHorizontal: spacing.sm },
+  pageHeaderAction: { minWidth: 46, alignItems: 'flex-end' },
+  pageHeaderActionText: { color: colors.tealDark, fontFamily: fonts.bodyBold, fontSize: 12 },
+  pageHeaderSpacer: { width: 44 },
+  iconButton: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  iconButtonLight: { borderColor: 'rgba(255,255,255,0.24)', backgroundColor: 'rgba(255,255,255,0.12)' },
+  iconBadge: { position: 'absolute', top: -3, right: -3, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.coral, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.white },
+  iconBadgeText: { color: colors.white, fontFamily: fonts.bodyBold, fontSize: 9 },
   button: { minHeight: 52, borderRadius: radii.md, paddingHorizontal: spacing.xl, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: spacing.sm },
   buttonSecondary: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line },
   buttonDisabled: { opacity: 0.45 },
   buttonText: { color: colors.white, fontFamily: fonts.displayBold, fontSize: 17, letterSpacing: 0.2 },
   buttonTextSecondary: { color: colors.ink },
   pressed: { opacity: 0.82, transform: [{ scale: 0.99 }] },
+  inlinePressed: { opacity: 0.55 },
+  cardPressed: { opacity: 0.87, transform: [{ scale: 0.985 }] },
   fieldWrap: { gap: 7 },
   fieldLabel: { color: colors.text, fontFamily: fonts.bodySemiBold, fontSize: 14 },
   field: { height: 54, borderWidth: 1, borderColor: colors.line, borderRadius: radii.md, paddingHorizontal: spacing.lg, color: colors.text, fontFamily: fonts.body, fontSize: 16, backgroundColor: colors.white },
+  fieldMultiline: { height: 104, paddingTop: spacing.md },
   searchBar: { height: 52, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.white, borderRadius: radii.md, paddingHorizontal: spacing.md, ...shadow },
   searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.text },
-  productCard: { width: 170, gap: 5, marginRight: spacing.md },
-  productCardWide: { width: '48%', marginRight: 0, marginBottom: spacing.xl },
+  searchTrigger: { flex: 1, height: '100%', justifyContent: 'center' },
+  searchPlaceholder: { color: colors.muted, fontSize: 15 },
+  searchFilter: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 17, backgroundColor: colors.surface },
+  productCard: { width: 170, marginRight: spacing.md, position: 'relative' },
+  productCardWide: { width: '48%', maxWidth: '48%', marginRight: 0, marginBottom: spacing.xl },
+  productCardMain: { gap: 5 },
   productImage: { width: 170, height: 176, borderRadius: radii.md, backgroundColor: colors.surface },
   productImageWide: { width: '100%', aspectRatio: 1, height: undefined },
   productVisual: { overflow: 'hidden', position: 'relative', justifyContent: 'center', alignItems: 'center' },
@@ -213,7 +351,7 @@ const styles = StyleSheet.create({
   visualOrbSmall: { position: 'absolute', width: 48, height: 48, borderRadius: 24, left: -10, bottom: 18, backgroundColor: 'rgba(7,147,146,0.18)' },
   visualIcon: { width: 68, height: 68, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.78)', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-4deg' }] },
   visualIconCompact: { width: 38, height: 38, borderRadius: 13 },
-  visualCategoryBadge: { position: 'absolute', left: 9, top: 9, maxWidth: '70%', paddingHorizontal: 9, paddingVertical: 5, borderRadius: radii.pill, backgroundColor: 'rgba(255,255,255,0.82)' },
+  visualCategoryBadge: { position: 'absolute', left: 9, top: 9, maxWidth: '58%', paddingHorizontal: 9, paddingVertical: 5, borderRadius: radii.pill, backgroundColor: 'rgba(255,255,255,0.82)' },
   visualCategory: { fontFamily: fonts.bodyBold, color: colors.ink, fontSize: 9 },
   visualCode: { position: 'absolute', right: 10, bottom: 9, fontFamily: fonts.bodySemiBold, color: colors.ink, opacity: 0.48, fontSize: 9 },
   productTitle: { color: colors.text, fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 19 },

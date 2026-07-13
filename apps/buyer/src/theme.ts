@@ -44,13 +44,16 @@ export const radii = {
   pill: 999,
 } as const;
 
-export const shadow = {
-  shadowColor: '#032426',
-  shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 0.08,
-  shadowRadius: 18,
-  elevation: 3,
-};
+export const shadow: ViewStyle = Platform.select<ViewStyle>({
+  web: { boxShadow: '0 8px 18px rgba(3, 36, 38, 0.08)' },
+  default: {
+    shadowColor: '#032426',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 3,
+  },
+})!;
 
 export const formatMoney = (amount: number) =>
   new Intl.NumberFormat('es-NI', {
@@ -58,3 +61,4 @@ export const formatMoney = (amount: number) =>
     currency: 'NIO',
     maximumFractionDigits: 0,
   }).format(amount);
+import { Platform, type ViewStyle } from 'react-native';

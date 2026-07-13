@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -9,6 +9,8 @@ import { Button, Field, NomiMark, Text } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { colors, fonts, radii, spacing } from '../theme';
 import type { RootStackParamList } from '../types';
+
+const useNativeDriver = Platform.OS !== 'web';
 
 const slides = [
   {
@@ -35,10 +37,40 @@ export function OnboardingScreen({ navigation }: NativeStackScreenProps<RootStac
   const [index, setIndex] = useState(0);
   const { completeOnboarding } = useApp();
   const slide = slides[index]!;
+  const transition = useRef(new Animated.Value(1)).current;
+  const translate = useRef(new Animated.Value(0)).current;
+  const float = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const animation = Animated.loop(Animated.sequence([
+      Animated.timing(float, { toValue: -9, duration: 1500, useNativeDriver }),
+      Animated.timing(float, { toValue: 0, duration: 1500, useNativeDriver }),
+    ]));
+    animation.start();
+    return () => animation.stop();
+  }, [float]);
 
   const finish = () => {
     completeOnboarding();
     navigation.replace('Main');
+  };
+
+  const advance = () => {
+    if (index === slides.length - 1) {
+      finish();
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(transition, { toValue: 0, duration: 150, useNativeDriver }),
+      Animated.timing(translate, { toValue: -14, duration: 150, useNativeDriver }),
+    ]).start(() => {
+      setIndex((current) => current + 1);
+      translate.setValue(16);
+      Animated.parallel([
+        Animated.timing(transition, { toValue: 1, duration: 260, useNativeDriver }),
+        Animated.spring(translate, { toValue: 0, friction: 8, useNativeDriver }),
+      ]).start();
+    });
   };
 
   return (
@@ -46,24 +78,24 @@ export function OnboardingScreen({ navigation }: NativeStackScreenProps<RootStac
       <SafeAreaView style={styles.onboardingSafe}>
         <View style={styles.onboardingTop}>
           <NomiMark light />
-          <Pressable onPress={finish}><Text style={styles.skip}>Omitir</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={finish}><Text style={styles.skip}>Omitir</Text></Pressable>
         </View>
-        <View style={styles.artWrap}>
+        <Animated.View style={[styles.artWrap, { opacity: transition, transform: [{ translateX: translate }] }]}>
           <View style={styles.orbLarge} />
           <View style={styles.orbSmall} />
-          <View style={styles.artIcon}>
+          <Animated.View style={[styles.artIcon, { transform: [{ translateY: float }] }]}>
             <Ionicons name={slide.icon} size={74} color={colors.ink} />
-          </View>
-        </View>
-        <View style={styles.copyWrap}>
+          </Animated.View>
+        </Animated.View>
+        <Animated.View style={[styles.copyWrap, { opacity: transition, transform: [{ translateX: translate }] }]}>
           <Text style={styles.eyebrow}>{slide.eyebrow}</Text>
           <Text style={styles.onboardingTitle}>{slide.title}</Text>
           <Text style={styles.onboardingBody}>{slide.body}</Text>
-        </View>
+        </Animated.View>
         <View style={styles.dots}>
-          {slides.map((_, dotIndex) => <View key={dotIndex} style={[styles.dot, dotIndex === index && styles.dotActive]} />)}
+          {slides.map((item, dotIndex) => <View key={item.eyebrow} style={[styles.dot, dotIndex === index && styles.dotActive]} />)}
         </View>
-        <Button label={index === slides.length - 1 ? 'Comenzar a explorar' : 'Siguiente'} onPress={() => index === slides.length - 1 ? finish() : setIndex(index + 1)} />
+        <Button label={index === slides.length - 1 ? 'Comenzar a explorar' : 'Siguiente'} onPress={advance} />
       </SafeAreaView>
     </LinearGradient>
   );
@@ -71,6 +103,8 @@ export function OnboardingScreen({ navigation }: NativeStackScreenProps<RootStac
 
 export function AuthScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'Auth'>) {
   const [mode, setMode] = useState<'login' | 'register'>(route.params?.mode ?? 'login');
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const { signIn } = useApp();
   const submit = () => {
     signIn();
@@ -80,7 +114,7 @@ export function AuthScreen({ route, navigation }: NativeStackScreenProps<RootSta
   return (
     <SafeAreaView style={styles.authSafe}>
       <ScrollView contentContainerStyle={styles.authContent} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={() => navigation.goBack()} style={styles.backRow}><View style={styles.back}><Ionicons name="arrow-back" size={22} color={colors.ink} /></View><Text style={styles.backLabel}>Volver a la compra</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backRow}><View style={styles.back}><Ionicons name="arrow-back" size={22} color={colors.ink} /></View><Text style={styles.backLabel}>Volver</Text></Pressable>
         <NomiMark />
         <View style={styles.authHeading}>
           <Text style={styles.authTitle}>{mode === 'login' ? 'Qué gusto verte' : 'Creá tu cuenta'}</Text>
@@ -92,14 +126,14 @@ export function AuthScreen({ route, navigation }: NativeStackScreenProps<RootSta
           {mode === 'register' ? <Field label="Teléfono" placeholder="8888 8888" keyboardType="phone-pad" /> : null}
           <Field label="Contraseña" placeholder="Mínimo 8 caracteres" secureTextEntry />
           {mode === 'register' ? <Field label="Confirmar contraseña" secureTextEntry /> : null}
-          {mode === 'login' ? <Text style={styles.forgot}>¿Olvidaste tu contraseña?</Text> : (
-            <View style={styles.termsRow}><Ionicons name="square-outline" size={22} color={colors.teal} /><Text style={styles.terms}>Acepto los <Text style={styles.link}>Términos y condiciones</Text> y la política de privacidad.</Text></View>
+          {mode === 'login' ? <Pressable accessibilityRole="button" onPress={() => setResetSent(true)}><Text style={styles.forgot}>{resetSent ? 'Te enviaremos instrucciones por correo' : '¿Olvidaste tu contraseña?'}</Text></Pressable> : (
+            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: termsAccepted }} onPress={() => setTermsAccepted((value) => !value)} style={styles.termsRow}><Ionicons name={termsAccepted ? 'checkbox' : 'square-outline'} size={22} color={colors.teal} /><Text style={styles.terms}>Acepto los <Text style={styles.link}>Términos y condiciones</Text> y la política de privacidad.</Text></Pressable>
           )}
         </View>
-        <Button label={mode === 'login' ? 'Iniciar sesión' : 'Registrarme'} onPress={submit} />
+        <Button disabled={mode === 'register' && !termsAccepted} label={mode === 'login' ? 'Iniciar sesión' : 'Registrarme'} onPress={submit} />
         <View style={styles.separator}><View style={styles.separatorLine} /><Text style={styles.separatorText}>o continuá con</Text><View style={styles.separatorLine} /></View>
         <Button label="Google" icon="logo-google" secondary onPress={submit} />
-        <Pressable onPress={() => setMode(mode === 'login' ? 'register' : 'login')}>
+        <Pressable accessibilityRole="button" onPress={() => { setMode(mode === 'login' ? 'register' : 'login'); setResetSent(false); }}>
           <Text style={styles.switchMode}>{mode === 'login' ? '¿No tenés cuenta? Registrate' : '¿Ya tenés cuenta? Iniciá sesión'}</Text>
         </Pressable>
       </ScrollView>

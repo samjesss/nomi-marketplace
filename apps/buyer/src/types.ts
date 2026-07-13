@@ -13,6 +13,11 @@ export type Seller = {
   location: string;
   rating: number;
   verified: boolean;
+  description: string;
+  responseTime: string;
+  salesCount: number;
+  memberSince: string;
+  logisticsZone: 'central' | 'outer';
 };
 
 export type Product = {
@@ -29,7 +34,9 @@ export type Product = {
   colors?: string[];
   sizes?: string[];
   weightKg: number;
+  volumeClass: 'small' | 'medium' | 'large';
   fragile: boolean;
+  stock: number;
   featured?: boolean;
 };
 
@@ -38,7 +45,10 @@ export type CartItem = {
   quantity: number;
 };
 
+export type AddressZone = 'central' | 'outer' | 'extended';
+
 export type DeliveryAddress = {
+  id: string;
   label: string;
   department: string;
   municipality: string;
@@ -47,6 +57,36 @@ export type DeliveryAddress = {
   reference: string;
   recipient: string;
   phone: string;
+  zone: AddressZone;
+};
+
+export type ProductReview = {
+  id: string;
+  productId: string;
+  author: string;
+  initials: string;
+  rating: number;
+  body: string;
+  date: string;
+  verified: boolean;
+};
+
+export type BuyerNotification = {
+  id: string;
+  title: string;
+  body: string;
+  time: string;
+  icon: string;
+  tone: 'teal' | 'success' | 'warning';
+  read: boolean;
+  orderId?: string;
+};
+
+export type PaymentMethod = {
+  id: string;
+  brand: 'Visa' | 'Mastercard';
+  lastFour: string;
+  expiry: string;
 };
 
 export type RootStackParamList = {
@@ -55,13 +95,24 @@ export type RootStackParamList = {
   Auth: { mode?: 'login' | 'register' } | undefined;
   Product: { productId: string };
   Checkout: undefined;
-  OrderSuccess: { purchaseId: string };
+  OrderSuccess: { purchaseId: string; orders: { id: string; sellerName: string }[] };
   OrderTracking: { orderId: string };
+  SellerStore: { sellerId: string };
+  Reviews: { productId: string };
+  Addresses: { selectMode?: boolean } | undefined;
+  Notifications: undefined;
+  Favorites: undefined;
+  Support: { orderId?: string; initialReason?: 'cancel' | 'return' | 'damaged' } | undefined;
+  DeliveryDetails: undefined;
+  PaymentMethods: { selectMode?: boolean } | undefined;
+  PersonalInfo: undefined;
+  BuyerProtection: undefined;
+  SellerInfo: undefined;
 };
 
 export type MainTabsParamList = {
   Inicio: undefined;
-  Buscar: undefined;
+  Buscar: { categoryId?: string } | undefined;
   Carrito: undefined;
   Pedidos: undefined;
   Cuenta: undefined;

@@ -16,8 +16,7 @@ export function PersonalInfoScreen({ navigation }: Props) {
   const [saved, setSaved] = useState(false);
 
   return (
-    <Screen>
-      <PageHeader title="Información personal" onBack={() => navigation.goBack()} />
+    <Screen header={<PageHeader title="Información personal" onBack={() => navigation.goBack()} />}>
       <View style={styles.avatar}><Text style={styles.initials}>ML</Text></View>
       <Text style={styles.heading}>Tus datos de contacto</Text>
       <Text style={styles.intro}>Los usamos para identificar la cuenta y coordinar las entregas. Cada dirección puede tener otra persona receptora.</Text>

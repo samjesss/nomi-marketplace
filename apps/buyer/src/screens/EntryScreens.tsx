@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { Button, Field, NomiMark, Text } from '../components/ui';
+import { Button, Field, NomiMark, PageHeader, Screen, Text } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { colors, fonts, radii, spacing } from '../theme';
 import type { RootStackParamList } from '../types';
@@ -112,9 +112,7 @@ export function AuthScreen({ route, navigation }: NativeStackScreenProps<RootSta
   };
 
   return (
-    <SafeAreaView style={styles.authSafe}>
-      <ScrollView contentContainerStyle={styles.authContent} keyboardShouldPersistTaps="handled">
-        <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.backRow}><View style={styles.back}><Ionicons name="arrow-back" size={22} color={colors.ink} /></View><Text style={styles.backLabel}>Volver</Text></Pressable>
+    <Screen header={<PageHeader title={mode === 'login' ? 'Ingresar' : 'Crear cuenta'} onBack={() => navigation.goBack()} />} style={styles.authContent}>
         <NomiMark />
         <View style={styles.authHeading}>
           <Text style={styles.authTitle}>{mode === 'login' ? 'Qué gusto verte' : 'Creá tu cuenta'}</Text>
@@ -136,8 +134,7 @@ export function AuthScreen({ route, navigation }: NativeStackScreenProps<RootSta
         <Pressable accessibilityRole="button" onPress={() => { setMode(mode === 'login' ? 'register' : 'login'); setResetSent(false); }}>
           <Text style={styles.switchMode}>{mode === 'login' ? '¿No tenés cuenta? Registrate' : '¿Ya tenés cuenta? Iniciá sesión'}</Text>
         </Pressable>
-      </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -157,11 +154,7 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', gap: 7, marginBottom: spacing.xl },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#628687' },
   dotActive: { width: 26, backgroundColor: colors.white },
-  authSafe: { flex: 1, backgroundColor: colors.white },
   authContent: { padding: spacing.xl, paddingBottom: spacing.xxxl, gap: spacing.xl },
-  back: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
-  backRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, alignSelf: 'flex-start' },
-  backLabel: { color: colors.ink, fontFamily: fonts.bodySemiBold, fontSize: 13 },
   authHeading: { gap: spacing.sm, marginTop: spacing.lg },
   authTitle: { color: colors.ink, fontFamily: fonts.displayHeavy, fontSize: 38, letterSpacing: -0.4 },
   authBody: { color: colors.muted, fontSize: 16, lineHeight: 23 },

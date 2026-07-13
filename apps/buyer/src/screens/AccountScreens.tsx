@@ -39,8 +39,10 @@ export function OrdersScreen({ navigation }: OrdersProps) {
 export function OrderTrackingScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'OrderTracking'>) {
   const active = route.params.orderId.endsWith('01');
   return (
-    <Screen style={styles.trackingScreen}>
-      <View style={styles.trackingTop}><Pressable accessibilityLabel="Volver" accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.back}><Ionicons name="arrow-back" size={22} color={colors.ink} /></Pressable><Text style={styles.trackingTitle}>Seguimiento</Text><Pressable accessibilityLabel="Ayuda con este pedido" accessibilityRole="button" onPress={() => navigation.navigate('Support', { orderId: route.params.orderId })} style={styles.helpIconButton}><Ionicons name="help-circle-outline" size={24} color={colors.ink} /></Pressable></View>
+    <Screen
+      header={<View style={styles.trackingTop}><Pressable accessibilityLabel="Volver" accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.back}><Ionicons name="arrow-back" size={22} color={colors.ink} /></Pressable><Text style={styles.trackingTitle}>Seguimiento</Text><Pressable accessibilityLabel="Ayuda con este pedido" accessibilityRole="button" onPress={() => navigation.navigate('Support', { orderId: route.params.orderId })} style={styles.helpIconButton}><Ionicons name="help-circle-outline" size={24} color={colors.ink} /></Pressable></View>}
+      style={styles.trackingScreen}
+    >
       <View style={styles.journeyHero}>
         <View style={styles.journeyOrb} />
         <Text style={styles.journeyEyebrow}>RUTA DEL PEDIDO</Text>
@@ -131,7 +133,7 @@ const styles = StyleSheet.create({
   helpTitle: { color: colors.ink, fontFamily: fonts.bodyBold },
   helpBody: { color: colors.muted, fontSize: 12, lineHeight: 18, marginTop: 3 },
   trackingScreen: { paddingHorizontal: 0, paddingBottom: 80 },
-  trackingTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.lg, marginBottom: spacing.lg },
+  trackingTop: { minHeight: 58, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   trackingTitle: { color: colors.ink, fontFamily: fonts.displayBold, fontSize: 21 },
   back: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   helpIconButton: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },

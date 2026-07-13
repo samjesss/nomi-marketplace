@@ -47,8 +47,7 @@ export function AddressesScreen({ route, navigation }: Props) {
   const canSave = Boolean(draft?.label.trim() && draft.neighborhood.trim() && draft.addressLine.trim() && draft.phone.trim());
 
   return (
-    <Screen>
-      <PageHeader title={selectMode ? 'Elegí dónde recibir' : 'Mis direcciones'} onBack={() => navigation.goBack()} />
+    <Screen header={<PageHeader title={selectMode ? 'Elegí dónde recibir' : 'Mis direcciones'} onBack={() => navigation.goBack()} />}>
       <Text style={styles.intro}>La dirección seleccionada se usa para estimar cada entrega por separado.</Text>
       <View style={styles.addressList}>
         {addresses.map((address) => {

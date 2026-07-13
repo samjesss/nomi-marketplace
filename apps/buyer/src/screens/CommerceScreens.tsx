@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, EmptyState, ProductCard, ProductVisual, Screen, Text } from '../components/ui';
+import { Button, EmptyState, PageHeader, ProductCard, ProductVisual, Screen, Text } from '../components/ui';
 import { productById, products, sellerById } from '../data/catalog';
 import { reviewsForProduct } from '../data/experience';
 import { canUseCashOnDelivery, groupCartBySeller, quoteCartDeliveries, quoteDelivery } from '../domain/commerce';
@@ -47,14 +47,14 @@ export function ProductScreen({ route, navigation }: NativeStackScreenProps<Root
   };
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.productContent}>
-        <View style={styles.productTopActions}>
-          <Pressable accessibilityLabel="Volver" accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.circleButton}><Ionicons name="arrow-back" size={21} color={colors.ink} /></Pressable>
-          <View style={styles.productActionGroup}>
-            <Pressable accessibilityLabel="Compartir producto" accessibilityRole="button" onPress={() => Share.share({ message: `${product.title} en NOMI · ${formatMoney(product.price)}` })} style={styles.circleButton}><Ionicons name="share-outline" size={21} color={colors.ink} /></Pressable>
-            <Pressable accessibilityLabel={favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'} accessibilityRole="button" onPress={() => toggleFavorite(product.id)} style={styles.circleButton}><Ionicons name={favorite ? 'heart' : 'heart-outline'} size={22} color={favorite ? colors.coral : colors.ink} /></Pressable>
-          </View>
+      <View style={styles.productTopActions}>
+        <Pressable accessibilityLabel="Volver" accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.circleButton}><Ionicons name="arrow-back" size={21} color={colors.ink} /></Pressable>
+        <View style={styles.productActionGroup}>
+          <Pressable accessibilityLabel="Compartir producto" accessibilityRole="button" onPress={() => Share.share({ message: `${product.title} en NOMI · ${formatMoney(product.price)}` })} style={styles.circleButton}><Ionicons name="share-outline" size={21} color={colors.ink} /></Pressable>
+          <Pressable accessibilityLabel={favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'} accessibilityRole="button" onPress={() => toggleFavorite(product.id)} style={styles.circleButton}><Ionicons name={favorite ? 'heart' : 'heart-outline'} size={22} color={favorite ? colors.coral : colors.ink} /></Pressable>
         </View>
+      </View>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.productContent}>
         <ProductVisual product={product} style={styles.productHero} />
         <View style={styles.productInfo}>
           <View style={styles.productMeta}><Pressable accessibilityRole="button" onPress={() => seller && navigation.navigate('SellerStore', { sellerId: seller.id })}><Text style={styles.sellerName}>{seller?.name} {seller?.verified ? '✓' : ''}</Text></Pressable><Pressable accessibilityRole="button" onPress={() => navigation.navigate('Reviews', { productId: product.id })} style={styles.rating}><Ionicons name="star" size={15} color={colors.warning} /><Text style={styles.ratingText}>{product.rating} ({product.reviewCount})</Text><Ionicons name="chevron-forward" size={14} color={colors.muted} /></Pressable></View>
@@ -149,18 +149,26 @@ export function CheckoutScreen({ navigation }: NativeStackScreenProps<RootStackP
   const shipping = deliveryQuotes.reduce((sum, quote) => sum + quote.total, 0);
   const selectedPaymentMethod = paymentMethods.find((method) => method.id === selectedPaymentMethodId);
   const cashEligible = canUseCashOnDelivery(cartSubtotal, selectedAddress);
-  if (!isAuthenticated) return <Screen><Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.checkoutBackText}><Ionicons name="arrow-back" size={20} color={colors.ink} /><Text style={styles.checkoutBackLabel}>Volver al carrito</Text></Pressable><Text style={styles.pageTitle}>Finalizar compra</Text><EmptyState icon="lock-closed-outline" title="Ingresá para continuar" body="Necesitamos tus datos para proteger el pago y coordinar cada pedido." action={<Button label="Iniciar sesión o registrarme" onPress={() => navigation.navigate('Auth', { mode: 'login' })} />} /></Screen>;
-  if (!cart.length) return <Screen><Pressable onPress={() => navigation.goBack()} style={styles.checkoutBackText}><Ionicons name="arrow-back" size={20} color={colors.ink} /><Text style={styles.checkoutBackLabel}>Volver</Text></Pressable><EmptyState icon="bag-handle-outline" title="Tu carrito quedó vacío" body="Añadí al menos un producto antes de finalizar la compra." action={<Button label="Explorar productos" onPress={() => navigation.navigate('Main', { screen: 'Buscar' })} />} /></Screen>;
+  if (!isAuthenticated) return <Screen header={<PageHeader title="Finalizar compra" onBack={() => navigation.goBack()} />}><EmptyState icon="lock-closed-outline" title="Ingresá para continuar" body="Necesitamos tus datos para proteger el pago y coordinar cada pedido." action={<Button label="Iniciar sesión o registrarme" onPress={() => navigation.navigate('Auth', { mode: 'login' })} />} /></Screen>;
+  if (!cart.length) return <Screen header={<PageHeader title="Finalizar compra" onBack={() => navigation.goBack()} />}><EmptyState icon="bag-handle-outline" title="Tu carrito quedó vacío" body="Añadí al menos un producto antes de finalizar la compra." action={<Button label="Explorar productos" onPress={() => navigation.navigate('Main', { screen: 'Buscar' })} />} /></Screen>;
   const finish = () => {
     const orders = orderGroups.map((group, index) => ({ id: `PED-2607-${String(index + 1).padStart(2, '0')}`, sellerName: group.sellerName }));
     clearCart();
     navigation.replace('OrderSuccess', { purchaseId: 'NOMI-2607', orders });
   };
   return (
-    <Screen style={styles.checkoutScreen}>
+    <Screen
+      footer={(
+        <View style={styles.checkoutFooterContent}>
+          <View style={styles.checkoutFooterTotal}><Text style={styles.checkoutFooterLabel}>TOTAL</Text><Text style={styles.checkoutFooterPrice}>{formatMoney(cartSubtotal + shipping)}</Text></View>
+          <View style={styles.checkoutFooterButton}><Button disabled={!termsAccepted || (paymentMethod === 'protected' && !selectedPaymentMethod)} label="Comprar" onPress={finish} icon="lock-closed-outline" /></View>
+        </View>
+      )}
+      header={<PageHeader title="Finalizar compra" onBack={() => navigation.goBack()} />}
+      style={styles.checkoutScreen}
+    >
       <View style={styles.checkoutHero}>
         <View style={styles.checkoutPatternOne} /><View style={styles.checkoutPatternTwo} />
-        <Pressable accessibilityLabel="Volver" accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.checkoutBack}><Ionicons name="arrow-back" size={21} color={colors.white} /></Pressable>
         <Text style={styles.checkoutEyebrow}>CHECKOUT PROTEGIDO</Text>
         <Text style={styles.checkoutTitle}>Todo listo para comprar</Text>
         <Text style={styles.checkoutSubtitle}>Un pago · {sellerCount} {sellerCount === 1 ? 'pedido independiente' : 'pedidos independientes'}</Text>
@@ -190,7 +198,6 @@ export function CheckoutScreen({ navigation }: NativeStackScreenProps<RootStackP
       <Text style={styles.checkoutStep}>4 · RESUMEN</Text>
       <View style={styles.summary}><SummaryRow label={`${cart.reduce((sum, item) => sum + item.quantity, 0)} productos`} value={formatMoney(cartSubtotal)} /><SummaryRow label={`${sellerCount} ${sellerCount === 1 ? 'entrega calculada' : 'entregas calculadas'}`} value={formatMoney(shipping)} /><Pressable onPress={() => navigation.navigate('DeliveryDetails')}><Text style={styles.summaryLink}>Revisar cálculo por pedido</Text></Pressable><View style={styles.divider} /><SummaryRow label="Total" value={formatMoney(cartSubtotal + shipping)} strong /></View>
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: termsAccepted }} onPress={() => setTermsAccepted((value) => !value)} style={styles.checkoutTerms}><Ionicons name={termsAccepted ? 'checkbox' : 'square-outline'} size={22} color={colors.teal} /><Text style={styles.checkoutTermsText}>Confirmo la dirección, las entregas separadas y las reglas del método de pago.</Text></Pressable>
-      <Button disabled={!termsAccepted || (paymentMethod === 'protected' && !selectedPaymentMethod)} label={`Comprar · ${formatMoney(cartSubtotal + shipping)}`} onPress={finish} icon="lock-closed-outline" />
     </Screen>
   );
 }
@@ -224,7 +231,7 @@ export function OrderSuccessScreen({ route, navigation }: NativeStackScreenProps
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.white },
   productContent: { paddingBottom: 130 },
-  productTopActions: { position: 'absolute', top: spacing.md, left: spacing.lg, right: spacing.lg, zIndex: 3, flexDirection: 'row', justifyContent: 'space-between' },
+  productTopActions: { minHeight: 62, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.line, zIndex: 20 },
   productActionGroup: { flexDirection: 'row', gap: spacing.sm },
   circleButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center', ...shadow },
   productHero: { width: '100%', aspectRatio: 1, backgroundColor: colors.surface },
@@ -332,12 +339,9 @@ const styles = StyleSheet.create({
   summaryStrong: { color: colors.ink, fontFamily: fonts.displayBold, fontSize: 20 },
   summaryLink: { color: colors.tealDark, fontFamily: fonts.bodyBold, fontSize: 11 },
   checkoutScreen: { paddingHorizontal: spacing.md },
-  checkoutBackText: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', alignSelf: 'flex-start', marginTop: spacing.md },
-  checkoutBackLabel: { color: colors.ink, fontFamily: fonts.bodySemiBold },
   checkoutHero: { minHeight: 215, backgroundColor: colors.ink, borderRadius: 26, padding: spacing.xl, overflow: 'hidden', justifyContent: 'flex-end' },
   checkoutPatternOne: { position: 'absolute', width: 190, height: 190, borderRadius: 95, backgroundColor: colors.teal, right: -50, top: -65, opacity: 0.72 },
   checkoutPatternTwo: { position: 'absolute', width: 78, height: 78, borderRadius: 39, backgroundColor: colors.sand, right: 78, bottom: -36, opacity: 0.8 },
-  checkoutBack: { position: 'absolute', left: spacing.lg, top: spacing.lg, width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   checkoutEyebrow: { color: '#8FE0D5', fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.2 },
   checkoutTitle: { color: colors.white, fontFamily: fonts.displayHeavy, fontSize: 34, lineHeight: 35, marginTop: 4, maxWidth: 280 },
   checkoutSubtitle: { color: '#D2E6E3', fontFamily: fonts.bodyMedium, fontSize: 13, marginTop: 7 },
@@ -397,6 +401,11 @@ const styles = StyleSheet.create({
   protectionBody: { color: colors.muted, fontSize: 12, lineHeight: 18, marginTop: 4 },
   checkoutTerms: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, marginBottom: spacing.lg },
   checkoutTermsText: { flex: 1, color: colors.muted, fontSize: 11, lineHeight: 17 },
+  checkoutFooterContent: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  checkoutFooterTotal: { minWidth: 104 },
+  checkoutFooterLabel: { color: colors.muted, fontFamily: fonts.bodyBold, fontSize: 9, letterSpacing: 0.8 },
+  checkoutFooterPrice: { color: colors.ink, fontFamily: fonts.displayBold, fontSize: 21, marginTop: 2 },
+  checkoutFooterButton: { flex: 1 },
   successSafe: { flex: 1, backgroundColor: colors.white, padding: spacing.xl, justifyContent: 'center', alignItems: 'center' },
   successIcon: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xl },
   successTitle: { color: colors.ink, fontFamily: fonts.displayHeavy, fontSize: 36, textAlign: 'center' },

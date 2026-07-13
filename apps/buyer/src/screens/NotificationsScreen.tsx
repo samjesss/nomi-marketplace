@@ -19,13 +19,12 @@ export function NotificationsScreen({ navigation }: Props) {
   const { notifications, unreadNotificationCount, markNotificationRead, markAllNotificationsRead } = useApp();
 
   return (
-    <Screen>
-      <PageHeader
+    <Screen header={<PageHeader
         action={unreadNotificationCount ? 'Leer todas' : undefined}
         onAction={unreadNotificationCount ? markAllNotificationsRead : undefined}
         onBack={() => navigation.goBack()}
         title="Notificaciones"
-      />
+      />}>
       {!notifications.length ? (
         <EmptyState icon="notifications-outline" title="Todo al día" body="Aquí te avisaremos sobre pagos, pedidos y entregas." />
       ) : (

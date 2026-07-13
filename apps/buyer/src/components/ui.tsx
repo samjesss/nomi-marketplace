@@ -25,23 +25,37 @@ export function Text({ style, ...props }: TextProps) {
 
 export function Screen({
   children,
+  footer,
+  header,
   scroll = true,
   style,
-}: PropsWithChildren<{ scroll?: boolean; style?: StyleProp<ViewStyle> }>) {
+}: PropsWithChildren<{
+  footer?: ReactNode;
+  header?: ReactNode;
+  scroll?: boolean;
+  style?: StyleProp<ViewStyle>;
+}>) {
   const content = scroll ? (
     <ScrollView
-      contentContainerStyle={[styles.screenContent, style]}
+      contentContainerStyle={[styles.screenContent, header ? styles.screenContentWithHeader : undefined, footer ? styles.screenContentWithFooter : undefined, style]}
       contentInsetAdjustmentBehavior="automatic"
       keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      style={styles.flex}
     >
       {children}
     </ScrollView>
   ) : (
-    <View style={[styles.screenContent, styles.flex, style]}>{children}</View>
+    <View style={[styles.screenContent, header ? styles.screenContentWithHeader : undefined, footer ? styles.screenContentWithFooter : undefined, styles.flex, style]}>{children}</View>
   );
-  return <SafeAreaView style={styles.safe}>{content}</SafeAreaView>;
+  return (
+    <SafeAreaView style={styles.safe}>
+      {header ? <View style={styles.screenHeader}>{header}</View> : null}
+      {content}
+      {footer ? <View style={styles.screenFooter}>{footer}</View> : null}
+    </SafeAreaView>
+  );
 }
 
 export function NomiMark({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
@@ -249,15 +263,17 @@ export function SearchBar({
           value={value}
         />
       )}
-      <Pressable
-        accessibilityLabel="Abrir filtros"
-        accessibilityRole="button"
-        hitSlop={8}
-        onPress={onFilterPress ?? onPress}
-        style={({ pressed }) => [styles.searchFilter, pressed && styles.inlinePressed]}
-      >
-        <Ionicons name="options-outline" size={21} color={colors.ink} />
-      </Pressable>
+      {onFilterPress ? (
+        <Pressable
+          accessibilityLabel="Abrir filtros"
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={onFilterPress}
+          style={({ pressed }) => [styles.searchFilter, pressed && styles.inlinePressed]}
+        >
+          <Ionicons name="options-outline" size={21} color={colors.ink} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -309,13 +325,17 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.white },
   flex: { flex: 1 },
   screenContent: { paddingHorizontal: spacing.lg, paddingBottom: 120 },
+  screenContentWithHeader: { paddingTop: spacing.lg },
+  screenContentWithFooter: { paddingBottom: spacing.xl },
+  screenHeader: { backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: spacing.lg, zIndex: 20 },
+  screenFooter: { backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.line, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.md, zIndex: 20 },
   logoRow: { flexDirection: 'row', alignItems: 'center' },
   logoText: { fontFamily: fonts.displayHeavy, fontSize: 27, letterSpacing: 1.8 },
   logoTextCompact: { fontSize: 21, letterSpacing: 1.4 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.xl, marginBottom: spacing.md },
   sectionTitle: { color: colors.text, fontFamily: fonts.displayBold, fontSize: 22 },
   sectionAction: { color: colors.tealDark, fontFamily: fonts.bodyBold, fontSize: 14 },
-  pageHeader: { minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.lg },
+  pageHeader: { minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pageHeaderTitle: { flex: 1, color: colors.ink, fontFamily: fonts.displayBold, fontSize: 21, textAlign: 'center', marginHorizontal: spacing.sm },
   pageHeaderAction: { minWidth: 46, alignItems: 'flex-end' },
   pageHeaderActionText: { color: colors.tealDark, fontFamily: fonts.bodyBold, fontSize: 12 },

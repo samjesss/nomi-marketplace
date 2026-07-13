@@ -51,8 +51,7 @@ export function BuyerProtectionScreen({ navigation }: Props) {
   const [openId, setOpenId] = useState(policySections[0]!.id);
 
   return (
-    <Screen>
-      <PageHeader title="Protección NOMI" onBack={() => navigation.goBack()} />
+    <Screen header={<PageHeader title="Protección NOMI" onBack={() => navigation.goBack()} />}>
       <View style={styles.hero}>
         <View style={styles.heroOrb} />
         <Ionicons name="shield-checkmark" size={45} color="#8FE0D5" />

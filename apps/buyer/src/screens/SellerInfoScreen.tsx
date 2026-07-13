@@ -20,8 +20,7 @@ export function SellerInfoScreen({ navigation }: Props) {
   const [requested, setRequested] = useState(false);
 
   return (
-    <Screen>
-      <PageHeader title="Vender en NOMI" onBack={() => navigation.goBack()} />
+    <Screen header={<PageHeader title="Vender en NOMI" onBack={() => navigation.goBack()} />}>
       <View style={styles.hero}>
         <View style={styles.heroIcon}><Ionicons name="storefront" size={37} color={colors.white} /></View>
         <Text style={styles.heroEyebrow}>CUENTA DE VENDEDOR</Text>

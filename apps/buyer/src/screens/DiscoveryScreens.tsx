@@ -2,8 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, FlatList, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, FlatList, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 
 import { ActionSectionHeader, Button, EmptyState, IconButton, NomiMark, ProductCard, Screen, SearchBar, SectionHeader, Text } from '../components/ui';
 import { categories, products, sellers } from '../data/catalog';
@@ -13,6 +13,7 @@ import type { MainTabsParamList, RootStackParamList } from '../types';
 
 type HomeProps = CompositeScreenProps<BottomTabScreenProps<MainTabsParamList, 'Inicio'>, NativeStackScreenProps<RootStackParamList>>;
 const useNativeDriver = Platform.OS !== 'web';
+const filterSheetClosedY = 620;
 
 export function HomeScreen({ navigation }: HomeProps) {
   const { isAuthenticated, selectedAddress, unreadNotificationCount } = useApp();
@@ -84,6 +85,44 @@ export function SearchScreen({ navigation, route }: SearchProps) {
   const [saleOnly, setSaleOnly] = useState(false);
   const [maxPrice, setMaxPrice] = useState(5000);
   const [sort, setSort] = useState<'featured' | 'low' | 'high'>('featured');
+  const filterSheetY = useRef(new Animated.Value(filterSheetClosedY)).current;
+  const openFilters = useCallback(() => {
+    filterSheetY.setValue(filterSheetClosedY);
+    setFilterOpen(true);
+  }, [filterSheetY]);
+  const closeFilters = useCallback(() => {
+    Animated.timing(filterSheetY, {
+      duration: 210,
+      toValue: filterSheetClosedY,
+      useNativeDriver: false,
+    }).start(({ finished }) => {
+      if (finished) setFilterOpen(false);
+    });
+  }, [filterSheetY]);
+  const filterSheetPanResponder = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_, gesture) => gesture.dy > 8 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+    onPanResponderMove: (_, gesture) => filterSheetY.setValue(Math.max(0, gesture.dy)),
+    onPanResponderRelease: (_, gesture) => {
+      if (gesture.dy > 110 || gesture.vy > 1.1) {
+        closeFilters();
+        return;
+      }
+      Animated.spring(filterSheetY, {
+        bounciness: 5,
+        speed: 18,
+        toValue: 0,
+        useNativeDriver: false,
+      }).start();
+    },
+    onPanResponderTerminate: () => {
+      Animated.spring(filterSheetY, {
+        bounciness: 5,
+        speed: 18,
+        toValue: 0,
+        useNativeDriver: false,
+      }).start();
+    },
+  }), [closeFilters, filterSheetY]);
   const results = useMemo(() => {
     const filtered = products.filter((product) =>
       (!query || product.title.toLowerCase().includes(query.toLowerCase())) &&
@@ -101,27 +140,44 @@ export function SearchScreen({ navigation, route }: SearchProps) {
     if (route.params?.categoryId) setCategory(route.params.categoryId);
   }, [route.params?.categoryId]);
 
+  useEffect(() => {
+    if (!filterOpen) return;
+    const animation = Animated.spring(filterSheetY, {
+      bounciness: 4,
+      speed: 19,
+      toValue: 0,
+      useNativeDriver: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [filterOpen, filterSheetY]);
+
   return (
     <Screen>
       <Text style={styles.pageTitle}>Encontrá lo que buscás</Text>
-      <SearchBar value={query} onChangeText={setQuery} onFilterPress={() => setFilterOpen(true)} />
+      <SearchBar value={query} onChangeText={setQuery} onFilterPress={openFilters} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         <Pressable accessibilityRole="button" accessibilityState={{ selected: !category }} onPress={() => setCategory(null)} style={[styles.chip, !category && styles.chipActive]}><Text style={[styles.chipText, !category && styles.chipTextActive]}>Todo</Text></Pressable>
         {categories.map((item) => <Pressable accessibilityRole="button" accessibilityState={{ selected: category === item.id }} key={item.id} onPress={() => setCategory(item.id)} style={[styles.chip, category === item.id && styles.chipActive]}><Text style={[styles.chipText, category === item.id && styles.chipTextActive]}>{item.name}</Text></Pressable>)}
       </ScrollView>
-      <View style={styles.resultsHeader}><Text style={styles.resultsCount}>{results.length} productos</Text><Pressable accessibilityRole="button" onPress={() => setFilterOpen(true)} style={[styles.filterButton, activeFilters > 0 && styles.filterButtonActive]}><Ionicons name="options-outline" size={18} color={activeFilters ? colors.white : colors.ink} /><Text style={[styles.filterText, activeFilters > 0 && styles.filterTextActive]}>Filtros{activeFilters ? ` · ${activeFilters}` : ''}</Text></Pressable></View>
+      <View style={styles.resultsHeader}><Text style={styles.resultsCount}>{results.length} productos</Text><Pressable accessibilityRole="button" onPress={openFilters} style={[styles.filterButton, activeFilters > 0 && styles.filterButtonActive]}><Ionicons name="options-outline" size={18} color={activeFilters ? colors.white : colors.ink} /><Text style={[styles.filterText, activeFilters > 0 && styles.filterTextActive]}>Filtros{activeFilters ? ` · ${activeFilters}` : ''}</Text></Pressable></View>
       {results.length ? <View style={styles.productGrid}>{results.map((product) => <ProductCard key={product.id} wide product={product} onPress={() => navigation.navigate('Product', { productId: product.id })} />)}</View> : <EmptyState icon="search-outline" title="No encontramos coincidencias" body="Probá otra búsqueda o limpiá los filtros activos." action={<Button label="Limpiar búsqueda" secondary onPress={() => { setQuery(''); setCategory(null); setSaleOnly(false); setMaxPrice(5000); setSort('featured'); }} />} />}
-      <Modal visible={filterOpen} transparent animationType="slide" onRequestClose={() => setFilterOpen(false)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.filterSheet}>
-            <View style={styles.sheetHandle} />
-            <ScrollView contentContainerStyle={styles.filterContent} showsVerticalScrollIndicator={false}>
-              <View style={styles.sheetHeader}><View><Text style={styles.sheetEyebrow}>PERSONALIZÁ TU BÚSQUEDA</Text><Text style={styles.sheetTitle}>Filtros</Text></View><Pressable accessibilityLabel="Cerrar filtros" accessibilityRole="button" onPress={() => setFilterOpen(false)} style={styles.sheetClose}><Ionicons name="close" size={22} color={colors.ink} /></Pressable></View>
-              <View style={styles.filterSection}><Text style={styles.filterLabel}>Ordenar por</Text><View style={styles.optionWrap}>{([['featured', 'Relevancia'], ['low', 'Menor precio'], ['high', 'Mayor precio']] as const).map(([value, label]) => <Pressable key={value} onPress={() => setSort(value)} style={[styles.filterOption, sort === value && styles.filterOptionActive]}><Text style={[styles.filterOptionText, sort === value && styles.filterOptionTextActive]}>{label}</Text></Pressable>)}</View></View>
-              <View style={styles.filterSection}><Text style={styles.filterLabel}>Precio máximo</Text><View style={styles.optionWrap}>{[1000, 2000, 5000].map((value) => <Pressable key={value} onPress={() => setMaxPrice(value)} style={[styles.filterOption, maxPrice === value && styles.filterOptionActive]}><Text style={[styles.filterOptionText, maxPrice === value && styles.filterOptionTextActive]}>C${value.toLocaleString('es-NI')}</Text></Pressable>)}</View></View>
-              <View style={styles.toggleRow}><View><Text style={styles.filterLabel}>Solo productos en oferta</Text><Text style={styles.toggleHint}>Mostrá descuentos activos</Text></View><Switch value={saleOnly} onValueChange={setSaleOnly} trackColor={{ false: colors.line, true: '#74C5BC' }} thumbColor={saleOnly ? colors.tealDark : colors.white} /></View>
-              <View style={styles.sheetActions}><Button label="Limpiar" secondary onPress={() => { setSaleOnly(false); setMaxPrice(5000); setSort('featured'); setCategory(null); }} /><Button label={`Ver ${results.length} productos`} onPress={() => setFilterOpen(false)} /></View>
-            </ScrollView>
+      <Modal visible={filterOpen} transparent animationType="fade" onRequestClose={closeFilters}>
+        <View style={styles.modalRoot}>
+          <Pressable accessibilityLabel="Cerrar filtros" accessibilityRole="button" onPress={closeFilters} style={styles.modalBackdrop} />
+          <View style={styles.filterSheetFrame}>
+            <Animated.View style={[styles.filterSheet, { transform: [{ translateY: filterSheetY }] }]}>
+              <View accessibilityHint="Deslizá hacia abajo para cerrar" accessibilityLabel="Deslizar para cerrar filtros" accessible style={styles.sheetDragZone} {...filterSheetPanResponder.panHandlers}>
+                <View style={styles.sheetHandle} />
+              </View>
+              <ScrollView contentContainerStyle={styles.filterContent} showsVerticalScrollIndicator={false}>
+              <View style={styles.sheetHeader}><View><Text style={styles.sheetEyebrow}>PERSONALIZÁ TU BÚSQUEDA</Text><Text style={styles.sheetTitle}>Filtros</Text></View><Pressable accessibilityLabel="Cerrar filtros" accessibilityRole="button" onPress={closeFilters} style={styles.sheetClose}><Ionicons name="close" size={22} color={colors.ink} /></Pressable></View>
+              <View style={styles.filterSection}><Text style={styles.filterLabel}>Ordenar por</Text><View style={styles.optionWrap}>{([['featured', 'Relevancia'], ['low', 'Menor precio'], ['high', 'Mayor precio']] as const).map(([value, label]) => <Pressable accessibilityRole="radio" accessibilityState={{ checked: sort === value }} key={value} onPress={() => setSort(value)} style={[styles.filterOption, sort === value && styles.filterOptionActive]}><Text style={[styles.filterOptionText, sort === value && styles.filterOptionTextActive]}>{label}</Text></Pressable>)}</View></View>
+              <View style={styles.filterSection}><Text style={styles.filterLabel}>Precio máximo</Text><View style={styles.optionWrap}>{[1000, 2000, 5000].map((value) => <Pressable accessibilityRole="radio" accessibilityState={{ checked: maxPrice === value }} key={value} onPress={() => setMaxPrice(value)} style={[styles.filterOption, maxPrice === value && styles.filterOptionActive]}><Text style={[styles.filterOptionText, maxPrice === value && styles.filterOptionTextActive]}>C${value.toLocaleString('es-NI')}</Text></Pressable>)}</View></View>
+              <View style={styles.toggleRow}><View><Text style={styles.filterLabel}>Solo productos en oferta</Text><Text style={styles.toggleHint}>Mostrá descuentos activos</Text></View><Switch accessibilityLabel="Solo productos en oferta" value={saleOnly} onValueChange={setSaleOnly} trackColor={{ false: colors.line, true: '#74C5BC' }} thumbColor={saleOnly ? colors.tealDark : colors.white} /></View>
+              <View style={styles.sheetActions}><Button label="Limpiar" secondary onPress={() => { setSaleOnly(false); setMaxPrice(5000); setSort('featured'); setCategory(null); }} /><Button label={`Ver ${results.length} productos`} onPress={closeFilters} /></View>
+              </ScrollView>
+            </Animated.View>
           </View>
         </View>
       </Modal>
@@ -177,10 +233,13 @@ const styles = StyleSheet.create({
   filterButtonActive: { backgroundColor: colors.ink, borderColor: colors.ink },
   filterText: { color: colors.ink, fontFamily: fonts.bodyBold },
   filterTextActive: { color: colors.white },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(3,36,38,0.48)', justifyContent: 'flex-end' },
-  filterSheet: { backgroundColor: colors.white, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: spacing.xl, paddingBottom: 34, maxHeight: '88%' },
+  modalRoot: { flex: 1, justifyContent: 'flex-end' },
+  modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8,18,19,0.36)' },
+  filterSheetFrame: { width: Platform.OS === 'web' ? 430 : '100%', maxWidth: '100%', maxHeight: '88%', alignSelf: 'center' },
+  filterSheet: { width: '100%', maxHeight: '100%', backgroundColor: colors.white, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: spacing.xl, paddingBottom: 34, overflow: 'hidden' },
   filterContent: { paddingBottom: spacing.sm },
-  sheetHandle: { width: 48, height: 5, borderRadius: 3, backgroundColor: colors.line, alignSelf: 'center', marginVertical: spacing.md },
+  sheetDragZone: { minHeight: 34, alignItems: 'center', justifyContent: 'center' },
+  sheetHandle: { width: 48, height: 5, borderRadius: 3, backgroundColor: '#C8D1D1' },
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xl },
   sheetEyebrow: { color: colors.tealDark, fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.2 },
   sheetTitle: { color: colors.ink, fontFamily: fonts.displayHeavy, fontSize: 35 },

@@ -21,8 +21,7 @@ export function ReviewsScreen({ route, navigation }: Props) {
   if (!product) return null;
 
   return (
-    <Screen>
-      <PageHeader title="Opiniones" onBack={() => navigation.goBack()} />
+    <Screen header={<PageHeader title="Opiniones" onBack={() => navigation.goBack()} />}>
       <Text numberOfLines={2} style={styles.productName}>{product.title}</Text>
       <View style={styles.summary}>
         <View style={styles.scoreCopy}><Text style={styles.score}>{product.rating}</Text><View style={styles.stars}>{[1, 2, 3, 4, 5].map((star) => <Ionicons key={star} name="star" size={16} color={colors.warning} />)}</View><Text style={styles.reviewCount}>{product.reviewCount} opiniones</Text></View>

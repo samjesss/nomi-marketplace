@@ -16,8 +16,7 @@ export function DeliveryDetailsScreen({ navigation }: Props) {
   const total = quotes.reduce((sum, quote) => sum + quote.total, 0);
 
   return (
-    <Screen>
-      <PageHeader title="Costo de entregas" onBack={() => navigation.goBack()} />
+    <Screen header={<PageHeader title="Costo de entregas" onBack={() => navigation.goBack()} />}>
       <View style={styles.hero}>
         <View style={styles.heroIcon}><Ionicons name="navigate-circle-outline" size={29} color={colors.white} /></View>
         <View style={styles.heroCopy}><Text style={styles.heroEyebrow}>ESTIMACIÓN TOTAL</Text><Text style={styles.heroTotal}>{formatMoney(total)}</Text><Text style={styles.heroBody}>{quotes.length} {quotes.length === 1 ? 'entrega independiente' : 'entregas independientes'} hacia {selectedAddress.neighborhood}</Text></View>

@@ -14,8 +14,7 @@ export function FavoritesScreen({ navigation }: Props) {
   const favoriteProducts = products.filter((product) => favorites.includes(product.id));
 
   return (
-    <Screen>
-      <PageHeader title="Favoritos" onBack={() => navigation.goBack()} />
+    <Screen header={<PageHeader title="Favoritos" onBack={() => navigation.goBack()} />}>
       {!favoriteProducts.length ? (
         <EmptyState
           action={<Button label="Descubrir productos" onPress={() => navigation.navigate('Main', { screen: 'Buscar' })} />}

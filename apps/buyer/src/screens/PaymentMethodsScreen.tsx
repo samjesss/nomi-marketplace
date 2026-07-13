@@ -27,8 +27,7 @@ export function PaymentMethodsScreen({ route, navigation }: Props) {
   };
 
   return (
-    <Screen>
-      <PageHeader title="Métodos de pago" onBack={() => navigation.goBack()} />
+    <Screen header={<PageHeader title="Métodos de pago" onBack={() => navigation.goBack()} />}>
       <View style={styles.securityNote}>
         <Ionicons name="lock-closed-outline" size={22} color={colors.success} />
         <View style={styles.securityCopy}><Text style={styles.securityTitle}>Información protegida</Text><Text style={styles.securityBody}>Los datos mostrados son simulados; el prototipo no guarda ni procesa tarjetas reales.</Text></View>

@@ -23,10 +23,7 @@ export function SellerStoreScreen({ route, navigation }: Props) {
   if (!seller) return null;
 
   return (
-    <Screen style={styles.screen}>
-      <View style={styles.headerWrap}>
-        <PageHeader title="Tienda" onBack={() => navigation.goBack()} />
-      </View>
+    <Screen header={<PageHeader title="Tienda" onBack={() => navigation.goBack()} />} style={styles.screen}>
       <LinearGradient colors={[colors.inkDeep, colors.tealDark]} style={styles.hero}>
         <View style={styles.heroOrb} />
         <View style={styles.storeMark}><Ionicons name="storefront" size={32} color={colors.tealDark} /></View>
@@ -59,7 +56,6 @@ export function SellerStoreScreen({ route, navigation }: Props) {
 
 const styles = StyleSheet.create({
   screen: { paddingHorizontal: 0 },
-  headerWrap: { paddingHorizontal: spacing.lg },
   hero: { minHeight: 255, padding: spacing.xl, overflow: 'hidden' },
   heroOrb: { position: 'absolute', width: 210, height: 210, borderRadius: 105, backgroundColor: colors.teal, opacity: 0.48, right: -58, top: -54 },
   storeMark: { width: 64, height: 64, borderRadius: 22, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },

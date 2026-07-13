@@ -40,8 +40,7 @@ export function SupportScreen({ route, navigation }: Props) {
   }
 
   return (
-    <Screen>
-      <PageHeader title="Ayuda con tu compra" onBack={() => navigation.goBack()} />
+    <Screen header={<PageHeader title="Ayuda con tu compra" onBack={() => navigation.goBack()} />}>
       {orderId ? <View style={styles.orderPill}><Ionicons name="receipt-outline" size={16} color={colors.tealDark} /><Text style={styles.orderPillText}>{orderId}</Text></View> : null}
       <Text style={styles.heading}>¿Qué necesitás resolver?</Text>
       <Text style={styles.intro}>Elegí una opción y te mostraremos la regla aplicable antes de enviar la solicitud.</Text>

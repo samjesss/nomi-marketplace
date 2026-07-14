@@ -9,6 +9,7 @@ import { Button, Field, NomiMark, PageHeader, Screen, Text } from '../components
 import { useApp } from '../store/AppContext';
 import { colors, fonts, radii, spacing } from '../theme';
 import type { RootStackParamList } from '../types';
+import { formatNicaraguaPhone, isValidEmail, isValidNicaraguaPhone } from '../utils/validation';
 
 const useNativeDriver = Platform.OS !== 'web';
 
@@ -103,10 +104,28 @@ export function OnboardingScreen({ navigation }: NativeStackScreenProps<RootStac
 
 export function AuthScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'Auth'>) {
   const [mode, setMode] = useState<'login' | 'register'>(route.params?.mode ?? 'login');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [passwordConfirmation, setPasswordConfirmation] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [attemptedSubmit, setAttemptedSubmit] = useState(false);
   const { signIn } = useApp();
+  const nameError = mode === 'register' && name.trim().length < 3 ? 'Ingresá tu nombre completo.' : undefined;
+  const emailError = !isValidEmail(email) ? 'Ingresá un correo electrónico válido.' : undefined;
+  const phoneError = mode === 'register' && !isValidNicaraguaPhone(phone) ? 'El teléfono debe tener 8 dígitos.' : undefined;
+  const passwordError = password.length < 8 ? 'La contraseña debe tener al menos 8 caracteres.' : undefined;
+  const confirmationError = mode === 'register' && passwordConfirmation !== password ? 'Las contraseñas no coinciden.' : undefined;
+  const formValid = !emailError && !passwordError && (mode === 'login' || (!nameError && !phoneError && !confirmationError && termsAccepted));
   const submit = () => {
+    setAttemptedSubmit(true);
+    if (!formValid) return;
+    signIn();
+    navigation.goBack();
+  };
+  const continueWithGoogle = () => {
     signIn();
     navigation.goBack();
   };
@@ -119,19 +138,19 @@ export function AuthScreen({ route, navigation }: NativeStackScreenProps<RootSta
           <Text style={styles.authBody}>{mode === 'login' ? 'Ingresá para continuar con tus compras.' : 'Tus datos también ayudarán a coordinar cada entrega.'}</Text>
         </View>
         <View style={styles.form}>
-          {mode === 'register' ? <Field label="Nombre completo" placeholder="Como aparece en tu identificación" /> : null}
-          <Field label="Correo electrónico" placeholder="nombre@correo.com" keyboardType="email-address" />
-          {mode === 'register' ? <Field label="Teléfono" placeholder="8888 8888" keyboardType="phone-pad" /> : null}
-          <Field label="Contraseña" placeholder="Mínimo 8 caracteres" secureTextEntry />
-          {mode === 'register' ? <Field label="Confirmar contraseña" secureTextEntry /> : null}
+          {mode === 'register' ? <Field error={attemptedSubmit ? nameError : undefined} label="Nombre completo" onChangeText={setName} placeholder="Como aparece en tu identificación" value={name} /> : null}
+          <Field error={attemptedSubmit ? emailError : undefined} label="Correo electrónico" onChangeText={setEmail} placeholder="nombre@correo.com" keyboardType="email-address" value={email} />
+          {mode === 'register' ? <Field error={attemptedSubmit ? phoneError : undefined} label="Teléfono" maxLength={9} onChangeText={(value) => setPhone(formatNicaraguaPhone(value))} placeholder="8888 8888" keyboardType="phone-pad" value={phone} /> : null}
+          <Field error={attemptedSubmit ? passwordError : undefined} label="Contraseña" onChangeText={setPassword} placeholder="Mínimo 8 caracteres" secureTextEntry value={password} />
+          {mode === 'register' ? <Field error={attemptedSubmit ? confirmationError : undefined} label="Confirmar contraseña" onChangeText={setPasswordConfirmation} secureTextEntry value={passwordConfirmation} /> : null}
           {mode === 'login' ? <Pressable accessibilityRole="button" onPress={() => setResetSent(true)}><Text style={styles.forgot}>{resetSent ? 'Te enviaremos instrucciones por correo' : '¿Olvidaste tu contraseña?'}</Text></Pressable> : (
-            <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: termsAccepted }} onPress={() => setTermsAccepted((value) => !value)} style={styles.termsRow}><Ionicons name={termsAccepted ? 'checkbox' : 'square-outline'} size={22} color={colors.teal} /><Text style={styles.terms}>Acepto los <Text style={styles.link}>Términos y condiciones</Text> y la política de privacidad.</Text></Pressable>
+            <View><Pressable accessibilityRole="checkbox" accessibilityState={{ checked: termsAccepted }} onPress={() => setTermsAccepted((value) => !value)} style={styles.termsRow}><Ionicons name={termsAccepted ? 'checkbox' : 'square-outline'} size={22} color={colors.teal} /><Text style={styles.terms}>Acepto los <Text style={styles.link}>Términos y condiciones</Text> y la política de privacidad.</Text></Pressable>{attemptedSubmit && !termsAccepted ? <Text accessibilityLiveRegion="polite" style={styles.termsError}>Debés aceptar los términos para continuar.</Text> : null}</View>
           )}
         </View>
-        <Button disabled={mode === 'register' && !termsAccepted} label={mode === 'login' ? 'Iniciar sesión' : 'Registrarme'} onPress={submit} />
+        <Button label={mode === 'login' ? 'Iniciar sesión' : 'Registrarme'} onPress={submit} />
         <View style={styles.separator}><View style={styles.separatorLine} /><Text style={styles.separatorText}>o continuá con</Text><View style={styles.separatorLine} /></View>
-        <Button label="Google" icon="logo-google" secondary onPress={submit} />
-        <Pressable accessibilityRole="button" onPress={() => { setMode(mode === 'login' ? 'register' : 'login'); setResetSent(false); }}>
+        <Button label="Google" icon="logo-google" secondary onPress={continueWithGoogle} />
+        <Pressable accessibilityRole="button" onPress={() => { setMode(mode === 'login' ? 'register' : 'login'); setResetSent(false); setAttemptedSubmit(false); }}>
           <Text style={styles.switchMode}>{mode === 'login' ? '¿No tenés cuenta? Registrate' : '¿Ya tenés cuenta? Iniciá sesión'}</Text>
         </Pressable>
     </Screen>
@@ -162,6 +181,7 @@ const styles = StyleSheet.create({
   forgot: { color: colors.tealDark, fontFamily: fonts.bodySemiBold, textAlign: 'right' },
   termsRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   terms: { flex: 1, color: colors.muted, lineHeight: 20 },
+  termsError: { color: colors.danger, fontSize: 11, marginTop: spacing.sm, marginLeft: 30 },
   link: { color: colors.tealDark, fontFamily: fonts.bodySemiBold },
   separator: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   separatorLine: { height: 1, flex: 1, backgroundColor: colors.line },

@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Field, PageHeader, Screen, Text } from '../components/ui';
 import { colors, fonts, radii, spacing } from '../theme';
 import type { RootStackParamList } from '../types';
+import { formatNicaraguaPhone, isValidEmail, isValidNicaraguaPhone } from '../utils/validation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PersonalInfo'>;
 
@@ -14,6 +15,17 @@ export function PersonalInfoScreen({ navigation }: Props) {
   const [email, setEmail] = useState('maria@correo.com');
   const [phone, setPhone] = useState('8888 1234');
   const [saved, setSaved] = useState(false);
+  const [attemptedSave, setAttemptedSave] = useState(false);
+  const nameError = name.trim().length < 3 ? 'Ingresá tu nombre completo.' : undefined;
+  const emailError = !isValidEmail(email) ? 'Ingresá un correo electrónico válido.' : undefined;
+  const phoneError = !isValidNicaraguaPhone(phone) ? 'El teléfono debe tener 8 dígitos.' : undefined;
+  const canSave = !nameError && !emailError && !phoneError;
+
+  const save = () => {
+    setAttemptedSave(true);
+    if (!canSave) return;
+    setSaved(true);
+  };
 
   return (
     <Screen header={<PageHeader title="Información personal" onBack={() => navigation.goBack()} />}>
@@ -21,12 +33,12 @@ export function PersonalInfoScreen({ navigation }: Props) {
       <Text style={styles.heading}>Tus datos de contacto</Text>
       <Text style={styles.intro}>Los usamos para identificar la cuenta y coordinar las entregas. Cada dirección puede tener otra persona receptora.</Text>
       <View style={styles.form}>
-        <Field label="Nombre completo" value={name} onChangeText={(value) => { setName(value); setSaved(false); }} />
-        <Field keyboardType="email-address" label="Correo electrónico" value={email} onChangeText={(value) => { setEmail(value); setSaved(false); }} />
-        <Field keyboardType="phone-pad" label="Teléfono" value={phone} onChangeText={(value) => { setPhone(value); setSaved(false); }} />
+        <Field error={attemptedSave ? nameError : undefined} label="Nombre completo" value={name} onChangeText={(value) => { setName(value); setSaved(false); }} />
+        <Field error={attemptedSave ? emailError : undefined} keyboardType="email-address" label="Correo electrónico" value={email} onChangeText={(value) => { setEmail(value); setSaved(false); }} />
+        <Field error={attemptedSave ? phoneError : undefined} keyboardType="phone-pad" label="Teléfono" maxLength={9} value={phone} onChangeText={(value) => { setPhone(formatNicaraguaPhone(value)); setSaved(false); }} />
       </View>
       {saved ? <View style={styles.saved}><Ionicons name="checkmark-circle" size={20} color={colors.success} /><Text style={styles.savedText}>Cambios guardados en el prototipo</Text></View> : null}
-      <Button disabled={!name.trim() || !email.trim() || !phone.trim()} label="Guardar cambios" onPress={() => setSaved(true)} />
+      <Button label="Guardar cambios" onPress={save} />
       <View style={styles.verification}><Ionicons name="shield-checkmark-outline" size={22} color={colors.tealDark} /><View style={styles.verificationCopy}><Text style={styles.verificationTitle}>Identidad pendiente</Text><Text style={styles.verificationBody}>La verificación real de teléfono, correo e identidad se definirá para el MVP.</Text></View></View>
     </Screen>
   );

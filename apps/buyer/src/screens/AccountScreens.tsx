@@ -3,8 +3,10 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 
+import { SignOutConfirmationModal } from '../components/SignOutConfirmationModal';
 import { Button, EmptyState, NomiMark, Screen, Text } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { colors, fonts, radii, spacing } from '../theme';
@@ -19,9 +21,9 @@ const demoOrders = [
 
 export function OrdersScreen({ navigation }: OrdersProps) {
   const { isAuthenticated } = useApp();
-  if (!isAuthenticated) return <Screen><Text style={styles.pageTitle}>Mis pedidos</Text><EmptyState icon="receipt-outline" title="Ingresá para ver tus pedidos" body="Encontrarás el seguimiento y detalle de cada entrega en un solo lugar." action={<Button label="Iniciar sesión" onPress={() => navigation.navigate('Auth', { mode: 'login' })} />} /></Screen>;
+  if (!isAuthenticated) return <Screen tabScreen><Text style={styles.pageTitle}>Mis pedidos</Text><EmptyState icon="receipt-outline" title="Ingresá para ver tus pedidos" body="Encontrarás el seguimiento y detalle de cada entrega en un solo lugar." action={<Button label="Iniciar sesión" onPress={() => navigation.navigate('Auth', { mode: 'login' })} />} /></Screen>;
   return (
-    <Screen>
+    <Screen tabScreen>
       <Text style={styles.pageTitle}>Mis pedidos</Text>
       <Pressable accessibilityRole="button" onPress={() => navigation.navigate('OrderTracking', { orderId: demoOrders[0]!.id })} style={({ pressed }) => [styles.purchaseCard, pressed && styles.pressed]}><View><Text style={styles.purchaseEyebrow}>COMPRA NOMI-2607</Text><Text style={styles.purchaseTitle}>2 pedidos · 2 vendedores</Text></View><Ionicons name="chevron-forward" size={20} color={colors.muted} /></Pressable>
       {demoOrders.map((order) => (
@@ -96,9 +98,10 @@ const menuItems = [
 
 export function ProfileScreen({ navigation }: ProfileProps) {
   const { isAuthenticated, signOut, unreadNotificationCount } = useApp();
-  if (!isAuthenticated) return <Screen><View style={styles.guestHeader}><NomiMark /><Text style={styles.guestTitle}>Tu cuenta NOMI</Text><Text style={styles.guestBody}>Guardá direcciones, seguí pedidos y comprá con pago protegido.</Text><Button label="Iniciar sesión" onPress={() => navigation.navigate('Auth', { mode: 'login' })} /><Button label="Crear cuenta" secondary onPress={() => navigation.navigate('Auth', { mode: 'register' })} /></View></Screen>;
+  const [signOutOpen, setSignOutOpen] = useState(false);
+  if (!isAuthenticated) return <Screen tabScreen><View style={styles.guestHeader}><NomiMark /><Text style={styles.guestTitle}>Tu cuenta NOMI</Text><Text style={styles.guestBody}>Guardá direcciones, seguí pedidos y comprá con pago protegido.</Text><Button label="Iniciar sesión" onPress={() => navigation.navigate('Auth', { mode: 'login' })} /><Button label="Crear cuenta" secondary onPress={() => navigation.navigate('Auth', { mode: 'register' })} /></View></Screen>;
   return (
-    <Screen style={styles.profileScreen}>
+    <Screen tabScreen style={styles.profileScreen}>
       <LinearGradient colors={[colors.inkDeep, colors.tealDark]} style={styles.profileHeader}><NomiMark light /><View style={styles.profileIdentity}><View style={styles.profileAvatar}><Text style={styles.profileInitials}>ML</Text></View><View><Text style={styles.profileName}>María López</Text><Text style={styles.profileEmail}>maria@correo.com</Text></View></View></LinearGradient>
       <View style={styles.menu}>{menuItems.map(([icon, label, destination]) => <Pressable accessibilityRole="button" key={label} onPress={() => {
         if (destination === 'personal') navigation.navigate('PersonalInfo');
@@ -109,7 +112,19 @@ export function ProfileScreen({ navigation }: ProfileProps) {
         if (destination === 'protection') navigation.navigate('BuyerProtection');
       }} style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}><View style={styles.menuIcon}><Ionicons name={icon} size={21} color={colors.tealDark} /></View><Text style={styles.menuLabel}>{label}</Text>{destination === 'notifications' && unreadNotificationCount ? <View style={styles.menuBadge}><Text style={styles.menuBadgeText}>{unreadNotificationCount}</Text></View> : null}<Ionicons name="chevron-forward" size={18} color={colors.muted} /></Pressable>)}</View>
       <Pressable accessibilityRole="button" onPress={() => navigation.navigate('SellerInfo')} style={({ pressed }) => [styles.sellerInvite, pressed && styles.pressed]}><Ionicons name="storefront-outline" size={29} color={colors.ink} /><View style={styles.sellerInviteCopy}><Text style={styles.sellerInviteTitle}>¿Tenés un negocio?</Text><Text style={styles.sellerInviteBody}>El registro de vendedor usa un proceso de verificación independiente.</Text></View><Ionicons name="arrow-forward" size={20} color={colors.ink} /></Pressable>
-      <Pressable accessibilityRole="button" onPress={signOut} style={styles.signOut}><Ionicons name="log-out-outline" size={20} color={colors.danger} /><Text style={styles.signOutText}>Cerrar sesión</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => setSignOutOpen(true)} style={({ pressed }) => [styles.signOut, pressed && styles.pressed]}>
+        <View style={styles.signOutIcon}><Ionicons name="log-out-outline" size={20} color={colors.danger} /></View>
+        <Text style={styles.signOutText}>Cerrar sesión</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+      </Pressable>
+      <SignOutConfirmationModal
+        onCancel={() => setSignOutOpen(false)}
+        onConfirm={() => {
+          setSignOutOpen(false);
+          signOut();
+        }}
+        visible={signOutOpen}
+      />
     </Screen>
   );
 }
@@ -187,7 +202,8 @@ const styles = StyleSheet.create({
   sellerInviteCopy: { flex: 1 },
   sellerInviteTitle: { color: colors.ink, fontFamily: fonts.bodyBold },
   sellerInviteBody: { color: colors.muted, fontSize: 12, lineHeight: 17, marginTop: 4 },
-  signOut: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', marginHorizontal: spacing.lg, marginTop: spacing.md },
-  signOutText: { color: colors.danger, fontFamily: fonts.bodyBold },
+  signOut: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', minHeight: 64, marginHorizontal: spacing.lg, marginTop: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.md, borderWidth: 1, borderColor: '#F2DCDC', backgroundColor: '#FFFAFA' },
+  signOutIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: '#FFF0F0', alignItems: 'center', justifyContent: 'center' },
+  signOutText: { flex: 1, color: colors.danger, fontFamily: fonts.bodyBold },
   pressed: { opacity: 0.72, transform: [{ scale: 0.99 }] },
 });

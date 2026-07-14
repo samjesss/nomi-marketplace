@@ -6,6 +6,7 @@
   "scripts": {
     "buyer": "pnpm --filter @nomi/buyer start",
     "buyer:ios": "pnpm --filter @nomi/buyer ios",
+    "build:buyer:web": "pnpm --filter @nomi/buyer build:web",
     "typecheck": "pnpm --filter @nomi/buyer typecheck"
   }
 }

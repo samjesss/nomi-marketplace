@@ -8,6 +8,7 @@ import { Button, Field, PageHeader, Screen, Text } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { colors, fonts, radii, spacing } from '../theme';
 import type { AddressZone, DeliveryAddress, RootStackParamList } from '../types';
+import { formatNicaraguaPhone, isValidNicaraguaPhone } from '../utils/validation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Addresses'>;
 
@@ -33,7 +34,15 @@ const zoneOptions: { id: AddressZone; label: string; hint: string }[] = [
 export function AddressesScreen({ route, navigation }: Props) {
   const { addresses, selectedAddress, selectAddress, saveAddress, removeAddress } = useApp();
   const [draft, setDraft] = useState<DeliveryAddress | null>(null);
+  const [attemptedSave, setAttemptedSave] = useState(false);
   const selectMode = route.params?.selectMode ?? false;
+  const labelError = !draft?.label.trim() ? 'Asigná un nombre como Casa o Trabajo.' : undefined;
+  const neighborhoodError = !draft?.neighborhood.trim() ? 'Ingresá el barrio o residencial.' : undefined;
+  const addressError = (draft?.addressLine.trim().length ?? 0) < 10 ? 'Agregá indicaciones más específicas.' : undefined;
+  const referenceError = !draft?.reference.trim() ? 'Agregá una referencia visual.' : undefined;
+  const recipientError = !draft?.recipient.trim() ? 'Ingresá quién recibirá el pedido.' : undefined;
+  const phoneError = !isValidNicaraguaPhone(draft?.phone ?? '') ? 'El teléfono debe tener 8 dígitos.' : undefined;
+  const canSave = Boolean(draft && !labelError && !neighborhoodError && !addressError && !referenceError && !recipientError && !phoneError);
 
   const chooseAddress = (addressId: string) => {
     selectAddress(addressId);
@@ -44,7 +53,10 @@ export function AddressesScreen({ route, navigation }: Props) {
     setDraft((current) => current ? { ...current, [key]: value } : current);
   };
 
-  const canSave = Boolean(draft?.label.trim() && draft.neighborhood.trim() && draft.addressLine.trim() && draft.phone.trim());
+  const openDraft = (address: DeliveryAddress) => {
+    setAttemptedSave(false);
+    setDraft(address);
+  };
 
   return (
     <Screen header={<PageHeader title={selectMode ? 'Elegí dónde recibir' : 'Mis direcciones'} onBack={() => navigation.goBack()} />}>
@@ -76,7 +88,7 @@ export function AddressesScreen({ route, navigation }: Props) {
                 hitSlop={8}
                 onPress={(event) => {
                   event.stopPropagation();
-                  setDraft({ ...address });
+                  openDraft({ ...address });
                 }}
                 style={styles.editButton}
               >
@@ -86,7 +98,7 @@ export function AddressesScreen({ route, navigation }: Props) {
           );
         })}
       </View>
-      <Button label="Añadir otra dirección" secondary icon="add" onPress={() => setDraft(emptyAddress())} />
+      <Button label="Añadir otra dirección" secondary icon="add" onPress={() => openDraft(emptyAddress())} />
       <View style={styles.coverageNote}>
         <Ionicons name="map-outline" size={22} color={colors.tealDark} />
         <Text style={styles.coverageText}>El prototipo inicia en Managua. La cobertura definitiva se confirmará antes del lanzamiento.</Text>
@@ -101,22 +113,23 @@ export function AddressesScreen({ route, navigation }: Props) {
               <View style={styles.modalIconSpacer} />
             </View>
             <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
-              <Field label="Nombre de la dirección" placeholder="Casa, trabajo…" value={draft?.label} onChangeText={(value) => updateDraft('label', value)} />
-              <Field label="Barrio o residencial" placeholder="Los Robles" value={draft?.neighborhood} onChangeText={(value) => updateDraft('neighborhood', value)} />
-              <Field label="Dirección" placeholder="Indicaciones desde un punto conocido" value={draft?.addressLine} onChangeText={(value) => updateDraft('addressLine', value)} multiline />
-              <Field label="Referencia visual" placeholder="Color de portón, edificio o local" value={draft?.reference} onChangeText={(value) => updateDraft('reference', value)} />
-              <Field label="Persona que recibe" value={draft?.recipient} onChangeText={(value) => updateDraft('recipient', value)} />
-              <Field label="Teléfono" placeholder="8888 8888" keyboardType="phone-pad" value={draft?.phone} onChangeText={(value) => updateDraft('phone', value)} />
+              <Field error={attemptedSave ? labelError : undefined} label="Nombre de la dirección" placeholder="Casa, trabajo…" value={draft?.label} onChangeText={(value) => updateDraft('label', value)} />
+              <Field error={attemptedSave ? neighborhoodError : undefined} label="Barrio o residencial" placeholder="Los Robles" value={draft?.neighborhood} onChangeText={(value) => updateDraft('neighborhood', value)} />
+              <Field error={attemptedSave ? addressError : undefined} hint="La verificación con mapas se integrará en el MVP." label="Dirección" placeholder="Indicaciones desde un punto conocido" value={draft?.addressLine} onChangeText={(value) => updateDraft('addressLine', value)} multiline />
+              <Field error={attemptedSave ? referenceError : undefined} label="Referencia visual" placeholder="Color de portón, edificio o local" value={draft?.reference} onChangeText={(value) => updateDraft('reference', value)} />
+              <Field error={attemptedSave ? recipientError : undefined} label="Persona que recibe" value={draft?.recipient} onChangeText={(value) => updateDraft('recipient', value)} />
+              <Field error={attemptedSave ? phoneError : undefined} label="Teléfono" maxLength={9} placeholder="8888 8888" keyboardType="phone-pad" value={draft?.phone} onChangeText={(value) => updateDraft('phone', formatNicaraguaPhone(value))} />
               <View style={styles.zoneSection}>
                 <Text style={styles.zoneTitle}>Zona de entrega</Text>
                 {zoneOptions.map((zone) => (
-                  <Pressable key={zone.id} onPress={() => updateDraft('zone', zone.id)} style={[styles.zoneOption, draft?.zone === zone.id && styles.zoneOptionSelected]}>
+                  <Pressable accessibilityRole="radio" accessibilityState={{ checked: draft?.zone === zone.id }} key={zone.id} onPress={() => updateDraft('zone', zone.id)} style={[styles.zoneOption, draft?.zone === zone.id && styles.zoneOptionSelected]}>
                     <View style={[styles.radio, draft?.zone === zone.id && styles.radioSelected]}>{draft?.zone === zone.id ? <View style={styles.radioDot} /> : null}</View>
                     <View style={styles.zoneCopy}><Text style={styles.zoneLabel}>{zone.label}</Text><Text style={styles.zoneHint}>{zone.hint}</Text></View>
                   </Pressable>
                 ))}
               </View>
-              <Button disabled={!canSave} label="Guardar y usar esta dirección" onPress={() => {
+              <Button label="Guardar y usar esta dirección" onPress={() => {
+                setAttemptedSave(true);
                 if (!draft || !canSave) return;
                 saveAddress(draft);
                 setDraft(null);

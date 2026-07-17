@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
   fieldErrorText: { color: colors.danger, fontSize: 11, lineHeight: 16 },
   fieldHint: { color: colors.muted, fontSize: 11, lineHeight: 16 },
   searchBar: { height: 52, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.white, borderRadius: radii.md, paddingHorizontal: spacing.md, ...shadow },
-  searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.text },
+  searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.text },
   searchTrigger: { flex: 1, height: '100%', justifyContent: 'center' },
   searchPlaceholder: { color: colors.muted, fontSize: 15 },
   searchValue: { color: colors.text, fontFamily: fonts.bodyMedium, fontSize: 15 },

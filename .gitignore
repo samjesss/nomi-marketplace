@@ -5,3 +5,19 @@ coverage/
 .DS_Store
 *.log
 tmp/
+
+# Local tools and machine-specific launchers
+.tools/
+CONFIGURAR_TUNEL_EXPO.ps1
+
+# Local Expo config accidentally generated at the monorepo root
+/app.json
+
+# Environment files and signing credentials
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.mobileprovision

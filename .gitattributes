@@ -1,0 +1,27 @@
+* text=auto
+
+.easignore text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf
+
+# Source and configuration files use Unix line endings across platforms
+*.js text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+
+# Native Windows launchers keep Windows line endings
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary assets must never be line-ending normalized
+*.exe binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.png binary
+*.zip binary

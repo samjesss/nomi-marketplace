@@ -1,0 +1,24 @@
+node_modules/
+.git/
+.expo/
+dist/
+coverage/
+.DS_Store
+*.log
+tmp/
+
+# Local-only tools and launchers
+.tools/
+CONFIGURAR_TUNEL_EXPO.ps1
+INICIAR_*.cmd
+
+# Business and design references are not required to compile the app
+docs/
+*.pdf
+Plan_*.md
+README.md
+
+# Local environment files must never be uploaded
+.env
+.env.*
+!.env.example

@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Field, PageHeader, Screen, Text } from '../components/ui';
 import { useApp } from '../store/AppContext';
 import { colors, fonts, radii, spacing } from '../theme';
 import type { RootStackParamList } from '../types';
+import { digitsOnly, formatCardNumber, formatExpiry, isValidCardNumber, isValidCvv, isValidFutureExpiry } from '../utils/validation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PaymentMethods'>;
 
@@ -18,8 +19,14 @@ export function PaymentMethodsScreen({ route, navigation }: Props) {
   const [name, setName] = useState('');
   const [expiry, setExpiry] = useState('');
   const [cvv, setCvv] = useState('');
+  const [attemptedSave, setAttemptedSave] = useState(false);
   const selectMode = route.params?.selectMode ?? false;
-  const canSave = number.replace(/\s/g, '').length >= 12 && Boolean(name.trim() && expiry.trim() && cvv.trim());
+  const cardDigits = digitsOnly(number);
+  const numberError = cardDigits.length !== 16 ? 'El número debe tener 16 dígitos.' : !isValidCardNumber(number) ? 'Revisá el número de la tarjeta.' : undefined;
+  const nameError = name.trim().length < 3 ? 'Ingresá el nombre que aparece en la tarjeta.' : undefined;
+  const expiryError = !isValidFutureExpiry(expiry) ? 'Ingresá una fecha vigente en formato MM/AA.' : undefined;
+  const cvvError = !isValidCvv(cvv) ? 'El CVV debe tener 3 o 4 dígitos.' : undefined;
+  const canSave = !numberError && !nameError && !expiryError && !cvvError;
 
   const choose = (methodId: string) => {
     selectPaymentMethod(methodId);
@@ -44,23 +51,29 @@ export function PaymentMethodsScreen({ route, navigation }: Props) {
           );
         })}
       </View>
-      <Button label="Añadir tarjeta" secondary icon="add" onPress={() => setAddOpen(true)} />
+      <Button label="Añadir tarjeta" secondary icon="add" onPress={() => { setAttemptedSave(false); setAddOpen(true); }} />
 
       <Modal animationType="slide" onRequestClose={() => setAddOpen(false)} presentationStyle="pageSheet" visible={addOpen}>
         <SafeAreaView style={styles.modalSafe}>
           <View style={styles.modalHeader}><Pressable onPress={() => setAddOpen(false)} style={styles.close}><Ionicons name="close" size={22} color={colors.ink} /></Pressable><Text style={styles.modalTitle}>Nueva tarjeta</Text><View style={styles.spacer} /></View>
-          <View style={styles.form}>
-            <Field autoFocus keyboardType="phone-pad" label="Número de tarjeta" maxLength={19} placeholder="0000 0000 0000 0000" value={number} onChangeText={setNumber} />
-            <Field label="Nombre en la tarjeta" placeholder="MARÍA LÓPEZ" value={name} onChangeText={setName} />
-            <View style={styles.inlineFields}><View style={styles.inlineField}><Field label="Vencimiento" maxLength={5} placeholder="MM/AA" value={expiry} onChangeText={setExpiry} /></View><View style={styles.inlineField}><Field keyboardType="phone-pad" label="CVV" maxLength={4} placeholder="•••" secureTextEntry value={cvv} onChangeText={setCvv} /></View></View>
-            <Button disabled={!canSave} label="Guardar tarjeta simulada" onPress={() => {
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalBody}>
+          <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+            <Field autoFocus error={attemptedSave ? numberError : undefined} hint="Validación local; el prototipo no procesa el número." keyboardType="phone-pad" label="Número de tarjeta" maxLength={19} placeholder="0000 0000 0000 0000" value={number} onChangeText={(value) => setNumber(formatCardNumber(value))} />
+            <Field error={attemptedSave ? nameError : undefined} label="Nombre en la tarjeta" placeholder="MARÍA LÓPEZ" value={name} onChangeText={setName} />
+            <View style={styles.inlineFields}><View style={styles.inlineField}><Field error={attemptedSave ? expiryError : undefined} keyboardType="phone-pad" label="Vencimiento" maxLength={5} placeholder="MM/AA" value={expiry} onChangeText={(value) => setExpiry(formatExpiry(value))} /></View><View style={styles.inlineField}><Field error={attemptedSave ? cvvError : undefined} keyboardType="phone-pad" label="CVV" maxLength={4} placeholder="•••" secureTextEntry value={cvv} onChangeText={(value) => setCvv(digitsOnly(value).slice(0, 4))} /></View></View>
+            <Button label="Guardar tarjeta simulada" onPress={() => {
+              setAttemptedSave(true);
               if (!canSave) return;
-              const cleanNumber = number.replace(/\s/g, '');
-              addPaymentMethod({ id: `pm-${Date.now()}`, brand: cleanNumber.startsWith('5') ? 'Mastercard' : 'Visa', lastFour: cleanNumber.slice(-4), expiry });
+              addPaymentMethod({ id: `pm-${Date.now()}`, brand: cardDigits.startsWith('5') ? 'Mastercard' : 'Visa', lastFour: cardDigits.slice(-4), expiry });
+              setNumber('');
+              setName('');
+              setExpiry('');
+              setCvv('');
               setAddOpen(false);
               if (selectMode) navigation.goBack();
             }} />
-          </View>
+          </ScrollView>
+          </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
     </Screen>
@@ -84,6 +97,7 @@ const styles = StyleSheet.create({
   radioSelected: { borderColor: colors.teal },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.teal },
   modalSafe: { flex: 1, backgroundColor: colors.white },
+  modalBody: { flex: 1 },
   modalHeader: { minHeight: 62, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, borderBottomWidth: 1, borderBottomColor: colors.line },
   close: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   spacer: { width: 42 },

@@ -122,7 +122,7 @@ export type RootStackParamList = {
 
 export type MainTabsParamList = {
   Inicio: undefined;
-  Buscar: { categoryId?: string; focusSearch?: boolean; focusRequestId?: number } | undefined;
+  Buscar: { categoryId?: string; focusSearch?: boolean; focusRequestId?: number; showDeals?: boolean; filterRequestId?: number } | undefined;
   Carrito: undefined;
   Pedidos: undefined;
   Cuenta: undefined;

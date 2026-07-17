@@ -86,7 +86,7 @@ export function ProductScreen({ route, navigation }: NativeStackScreenProps<Root
 }
 
 function OptionGroup({ title, values, selected, onSelect }: { title: string; values: string[]; selected?: string; onSelect: (value: string) => void }) {
-  return <View style={styles.optionGroup}><Text style={styles.blockTitle}>{title}: <Text style={styles.optionSelected}>{selected}</Text></Text><View style={styles.optionRow}>{values.map((value) => <Pressable key={value} onPress={() => onSelect(value)} style={[styles.option, selected === value && styles.optionActive]}><Text style={[styles.optionText, selected === value && styles.optionTextActive]}>{value}</Text></Pressable>)}</View></View>;
+  return <View style={styles.optionGroup}><View style={styles.optionHeader}><Text style={styles.optionLabel}>{title}</Text><Text style={styles.optionSeparator}>·</Text><Text numberOfLines={1} style={styles.optionSelected}>{selected}</Text></View><View style={styles.optionRow}>{values.map((value) => <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected === value }} hitSlop={2} key={value} onPress={() => onSelect(value)} style={[styles.option, selected === value && styles.optionActive]}><Text style={[styles.optionText, selected === value && styles.optionTextActive]}>{value}</Text></Pressable>)}</View></View>;
 }
 
 function Review({ name, text }: { name: string; text: string }) {
@@ -104,10 +104,10 @@ export function CartScreen({ navigation }: CartProps) {
   const groups = useMemo(() => groupCartBySeller(cart), [cart]);
   const deliveryQuotes = useMemo(() => quoteCartDeliveries(cart, selectedAddress), [cart, selectedAddress]);
   const deliveryEstimate = deliveryQuotes.reduce((sum, quote) => sum + quote.total, 0);
-  if (!cart.length) return <Screen><Text style={styles.pageTitle}>Tu carrito</Text><EmptyState icon="bag-handle-outline" title="Tu carrito está esperando" body="Explorá productos de negocios locales y agregá tus favoritos." action={<Button label="Explorar productos" onPress={() => navigation.navigate('Buscar')} />} /></Screen>;
+  if (!cart.length) return <Screen tabScreen><Text style={styles.pageTitle}>Tu carrito</Text><EmptyState icon="bag-handle-outline" title="Tu carrito está esperando" body="Explorá productos de negocios locales y agregá tus favoritos." action={<Button label="Explorar productos" onPress={() => navigation.navigate('Buscar')} />} /></Screen>;
   return (
     <View style={styles.cartRoot}>
-    <Screen style={styles.cartContent}>
+    <Screen tabScreen style={styles.cartContent}>
       <Text style={styles.pageTitle}>Tu carrito</Text>
       <View style={styles.splitNotice}><Ionicons name="information-circle-outline" size={22} color={colors.tealDark} /><Text style={styles.splitText}>Una sola compra, {groups.length} {groups.length === 1 ? 'pedido' : 'pedidos'}. Cada vendedor confirma disponibilidad y NOMI coordina una entrega independiente.</Text></View>
       <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Addresses', { selectMode: true })} style={styles.cartAddress}><Ionicons name="location-outline" size={20} color={colors.tealDark} /><View style={styles.cartAddressCopy}><Text style={styles.cartAddressLabel}>ENTREGAR EN</Text><Text numberOfLines={1} style={styles.cartAddressValue}>{selectedAddress.label} · {selectedAddress.neighborhood}</Text></View><Text style={styles.cartAddressAction}>Cambiar</Text></Pressable>
@@ -253,13 +253,16 @@ const styles = StyleSheet.create({
   productDeliveryCopy: { flex: 1 },
   productDeliveryTitle: { color: colors.text, fontFamily: fonts.bodyBold, fontSize: 13 },
   productDeliveryBody: { color: colors.muted, fontSize: 11, marginTop: 3 },
-  optionGroup: { marginTop: spacing.lg, gap: spacing.md },
+  optionGroup: { marginTop: spacing.lg, gap: 10 },
+  optionHeader: { minHeight: 24, flexDirection: 'row', alignItems: 'baseline', gap: 7 },
+  optionLabel: { color: colors.ink, fontFamily: fonts.displayBold, fontSize: 18 },
+  optionSeparator: { color: colors.line, fontFamily: fonts.bodyBold, fontSize: 15 },
   blockTitle: { color: colors.ink, fontFamily: fonts.displayBold, fontSize: 21, marginTop: spacing.xl, marginBottom: spacing.md },
-  optionSelected: { color: colors.muted, fontFamily: fonts.bodyMedium },
+  optionSelected: { flexShrink: 1, color: colors.muted, fontFamily: fonts.bodySemiBold, fontSize: 13 },
   optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  option: { paddingHorizontal: 15, paddingVertical: 10, borderWidth: 1, borderColor: colors.line, borderRadius: radii.pill },
+  option: { minHeight: 40, paddingHorizontal: 13, paddingVertical: 7, borderWidth: 1, borderColor: colors.line, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center' },
   optionActive: { backgroundColor: colors.ink, borderColor: colors.ink },
-  optionText: { color: colors.text, fontFamily: fonts.bodySemiBold },
+  optionText: { color: colors.text, fontFamily: fonts.bodySemiBold, fontSize: 13 },
   optionTextActive: { color: colors.white },
   productQuantityRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: spacing.lg, marginTop: spacing.sm },
   quantityCopy: { flex: 1 },

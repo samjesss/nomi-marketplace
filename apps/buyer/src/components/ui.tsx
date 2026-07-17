@@ -19,6 +19,8 @@ import { useApp } from '../store/AppContext';
 import { colors, fonts, formatMoney, radii, shadow, spacing } from '../theme';
 import type { Product } from '../types';
 
+const tabScreenEdges = ['top', 'left', 'right'] as const;
+
 export function Text({ style, ...props }: TextProps) {
   return <NativeText {...props} style={[styles.defaultText, style]} />;
 }
@@ -29,15 +31,17 @@ export function Screen({
   header,
   scroll = true,
   style,
+  tabScreen = false,
 }: PropsWithChildren<{
   footer?: ReactNode;
   header?: ReactNode;
   scroll?: boolean;
   style?: StyleProp<ViewStyle>;
+  tabScreen?: boolean;
 }>) {
   const content = scroll ? (
     <ScrollView
-      contentContainerStyle={[styles.screenContent, header ? styles.screenContentWithHeader : undefined, footer ? styles.screenContentWithFooter : undefined, style]}
+      contentContainerStyle={[styles.screenContent, tabScreen ? styles.screenContentForTab : undefined, header ? styles.screenContentWithHeader : undefined, footer ? styles.screenContentWithFooter : undefined, style]}
       contentInsetAdjustmentBehavior="automatic"
       keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       keyboardShouldPersistTaps="handled"
@@ -47,10 +51,10 @@ export function Screen({
       {children}
     </ScrollView>
   ) : (
-    <View style={[styles.screenContent, header ? styles.screenContentWithHeader : undefined, footer ? styles.screenContentWithFooter : undefined, styles.flex, style]}>{children}</View>
+    <View style={[styles.screenContent, tabScreen ? styles.screenContentForTab : undefined, header ? styles.screenContentWithHeader : undefined, footer ? styles.screenContentWithFooter : undefined, styles.flex, style]}>{children}</View>
   );
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView edges={tabScreen ? tabScreenEdges : undefined} style={styles.safe}>
       {header ? <View style={styles.screenHeader}>{header}</View> : null}
       {content}
       {footer ? <View style={styles.screenFooter}>{footer}</View> : null}
@@ -202,6 +206,8 @@ export function Field({
   multiline = false,
   autoFocus = false,
   maxLength,
+  error,
+  hint,
 }: {
   label: string;
   placeholder?: string;
@@ -212,11 +218,14 @@ export function Field({
   multiline?: boolean;
   autoFocus?: boolean;
   maxLength?: number;
+  error?: string;
+  hint?: string;
 }) {
   return (
     <View style={styles.fieldWrap}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput
+        accessibilityHint={error ?? hint}
         autoCapitalize={keyboardType === 'email-address' ? 'none' : 'sentences'}
         autoFocus={autoFocus}
         keyboardType={keyboardType}
@@ -226,10 +235,11 @@ export function Field({
         placeholder={placeholder}
         placeholderTextColor={colors.muted}
         secureTextEntry={secureTextEntry}
-        style={[styles.field, multiline && styles.fieldMultiline]}
+        style={[styles.field, multiline && styles.fieldMultiline, error && styles.fieldError]}
         textAlignVertical={multiline ? 'top' : 'center'}
         value={value}
       />
+      {error ? <Text accessibilityLiveRegion="polite" style={styles.fieldErrorText}>{error}</Text> : hint ? <Text style={styles.fieldHint}>{hint}</Text> : null}
     </View>
   );
 }
@@ -239,12 +249,18 @@ export function SearchBar({
   onChangeText,
   onPress,
   onFilterPress,
+  onBlur,
+  onFocus,
+  onSubmitEditing,
   inputRef,
 }: {
   value?: string;
   onChangeText?: (value: string) => void;
   onPress?: () => void;
   onFilterPress?: () => void;
+  onBlur?: () => void;
+  onFocus?: () => void;
+  onSubmitEditing?: () => void;
   inputRef?: RefObject<TextInput | null>;
 }) {
   return (
@@ -252,12 +268,15 @@ export function SearchBar({
       <Ionicons name="search" size={20} color={colors.muted} />
       {onPress ? (
         <Pressable accessibilityRole="button" onPress={onPress} style={styles.searchTrigger}>
-          <Text style={styles.searchPlaceholder}>¿Qué estás buscando?</Text>
+          <Text numberOfLines={1} style={value ? styles.searchValue : styles.searchPlaceholder}>{value || '¿Qué estás buscando?'}</Text>
         </Pressable>
       ) : (
         <TextInput
           accessibilityLabel="Buscar productos"
+          onBlur={onBlur}
           onChangeText={onChangeText}
+          onFocus={onFocus}
+          onSubmitEditing={onSubmitEditing}
           placeholder="¿Qué estás buscando?"
           placeholderTextColor={colors.muted}
           returnKeyType="search"
@@ -327,7 +346,8 @@ const styles = StyleSheet.create({
   defaultText: { fontFamily: fonts.body },
   safe: { flex: 1, backgroundColor: colors.white },
   flex: { flex: 1 },
-  screenContent: { paddingHorizontal: spacing.lg, paddingBottom: 120 },
+  screenContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
+  screenContentForTab: { paddingBottom: spacing.sm },
   screenContentWithHeader: { paddingTop: spacing.lg },
   screenContentWithFooter: { paddingBottom: spacing.xl },
   screenHeader: { backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.line, paddingHorizontal: spacing.lg, zIndex: 20 },
@@ -359,10 +379,14 @@ const styles = StyleSheet.create({
   fieldLabel: { color: colors.text, fontFamily: fonts.bodySemiBold, fontSize: 14 },
   field: { height: 54, borderWidth: 1, borderColor: colors.line, borderRadius: radii.md, paddingHorizontal: spacing.lg, color: colors.text, fontFamily: fonts.body, fontSize: 16, backgroundColor: colors.white },
   fieldMultiline: { height: 104, paddingTop: spacing.md },
+  fieldError: { borderColor: colors.danger, backgroundColor: '#FFFAFA' },
+  fieldErrorText: { color: colors.danger, fontSize: 11, lineHeight: 16 },
+  fieldHint: { color: colors.muted, fontSize: 11, lineHeight: 16 },
   searchBar: { height: 52, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.white, borderRadius: radii.md, paddingHorizontal: spacing.md, ...shadow },
-  searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.text },
+  searchInput: { flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.text },
   searchTrigger: { flex: 1, height: '100%', justifyContent: 'center' },
   searchPlaceholder: { color: colors.muted, fontSize: 15 },
+  searchValue: { color: colors.text, fontFamily: fonts.bodyMedium, fontSize: 15 },
   searchFilter: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 17, backgroundColor: colors.surface },
   productCard: { width: 170, marginRight: spacing.md, position: 'relative' },
   productCardWide: { width: '48%', maxWidth: '48%', marginRight: 0, marginBottom: spacing.xl },

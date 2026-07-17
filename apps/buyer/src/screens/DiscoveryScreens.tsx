@@ -5,6 +5,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, FlatList, InteractionManager, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 
+import { HomeHeroCarousel } from '../components/HomeHeroCarousel';
 import { StoreCard } from '../components/StoreCard';
 import { ActionSectionHeader, Button, EmptyState, IconButton, NomiMark, ProductCard, Screen, SearchBar, SectionHeader, Text } from '../components/ui';
 import { categories, products, sellers } from '../data/catalog';
@@ -15,27 +16,48 @@ import type { MainTabsParamList, RootStackParamList } from '../types';
 type HomeProps = CompositeScreenProps<BottomTabScreenProps<MainTabsParamList, 'Inicio'>, NativeStackScreenProps<RootStackParamList>>;
 const useNativeDriver = Platform.OS !== 'web';
 const filterSheetExpandedY = 0;
-const filterSheetRestingY = 108;
 const filterSheetClosedY = 720;
+const filterSheetCloseThresholdY = 150;
+const filterSheetCloseVelocity = 1.1;
+const filterSheetSwipeMinimumY = 40;
+const filterSheetAccessibilityActions = [
+  { name: 'increment', label: 'Expandir filtros' },
+  { name: 'decrement', label: 'Cerrar filtros' },
+];
+const popularSearches = ['Audífonos inalámbricos', 'Camisa de lino', 'Café nicaragüense', 'Lámpara de mesa'];
+
+type SearchSuggestion = {
+  id: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  kind: 'category' | 'product' | 'query';
+  label: string;
+  meta: string;
+  value: string;
+};
+
+type SearchAnchorLayout = {
+  width: number;
+  x: number;
+  y: number;
+};
+
+const normalizeSearchText = (value: string) => value
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .toLocaleLowerCase('es-NI')
+  .trim();
 
 export function HomeScreen({ navigation }: HomeProps) {
   const { isAuthenticated, selectedAddress, unreadNotificationCount } = useApp();
   const featured = products.filter((product) => product.featured);
   const enter = useRef(new Animated.Value(0)).current;
-  const float = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.spring(enter, { toValue: 1, friction: 9, tension: 55, useNativeDriver }).start();
-    const floating = Animated.loop(Animated.sequence([
-      Animated.timing(float, { toValue: -8, duration: 1600, useNativeDriver }),
-      Animated.timing(float, { toValue: 0, duration: 1600, useNativeDriver }),
-    ]));
-    floating.start();
-    return () => floating.stop();
-  }, [enter, float]);
+  }, [enter]);
 
   return (
-    <Screen>
+    <Screen tabScreen>
       <Animated.View style={[styles.topBar, { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }] }]}>
         <NomiMark />
         <View style={styles.topActions}>
@@ -49,9 +71,12 @@ export function HomeScreen({ navigation }: HomeProps) {
         <Ionicons name="chevron-down" size={17} color={colors.muted} />
       </Pressable>
       <SearchBar onPress={() => navigation.navigate('Buscar', { focusSearch: true, focusRequestId: Date.now() })} />
-      <Animated.View style={[styles.hero, { opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }]}>
-        <View style={styles.heroCopy}><Text style={styles.heroEyebrow}>COMPRÁ LOCAL</Text><Text style={styles.heroTitle}>Lo bueno está más cerca</Text><Text style={styles.heroBody}>Productos de Managua con entrega rastreable.</Text><Pressable accessibilityRole="button" onPress={() => navigation.navigate('Buscar')} style={styles.heroButton}><Text style={styles.heroButtonText}>Explorar</Text></Pressable></View>
-        <Animated.View style={[styles.heroArt, { transform: [{ translateY: float }] }]}><View style={styles.heroOrb} /><View style={styles.heroBag}><Ionicons name="bag-handle" size={58} color={colors.white} /></View></Animated.View>
+      <Animated.View style={{ opacity: enter, transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }}>
+        <HomeHeroCarousel
+          onExplore={() => navigation.navigate('Buscar')}
+          onOpenDeals={() => navigation.navigate('Buscar', { showDeals: true, filterRequestId: Date.now() })}
+          onOpenPopular={() => navigation.navigate('Product', { productId: 'p001' })}
+        />
       </Animated.View>
       <View style={styles.promiseRow}>
         <View style={styles.promise}><Ionicons name="shield-checkmark-outline" size={17} color={colors.tealDark} /><Text style={styles.promiseText}>Pago protegido</Text></View>
@@ -82,16 +107,59 @@ export function HomeScreen({ navigation }: HomeProps) {
 type SearchProps = CompositeScreenProps<BottomTabScreenProps<MainTabsParamList, 'Buscar'>, NativeStackScreenProps<RootStackParamList>>;
 
 export function SearchScreen({ navigation, route }: SearchProps) {
-  const [query, setQuery] = useState('');
+  const [submittedQuery, setSubmittedQuery] = useState('');
+  const [draftQuery, setDraftQuery] = useState('');
+  const [suggestionQuery, setSuggestionQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchAnchorLayout, setSearchAnchorLayout] = useState<SearchAnchorLayout | null>(null);
   const [category, setCategory] = useState<string | null>(route.params?.categoryId ?? null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [saleOnly, setSaleOnly] = useState(false);
   const [maxPrice, setMaxPrice] = useState(5000);
   const [sort, setSort] = useState<'featured' | 'low' | 'high'>('featured');
+  const searchAnchorRef = useRef<View>(null);
   const searchInputRef = useRef<TextInput>(null);
   const filterSheetY = useRef(new Animated.Value(filterSheetClosedY)).current;
   const filterSheetSnapY = useRef(filterSheetClosedY);
   const dragOriginY = useRef(filterSheetClosedY);
+  const searchBlurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const submittedQueryRef = useRef(submittedQuery);
+  const showSearch = useCallback(() => {
+    setDraftQuery(submittedQuery);
+    setSuggestionQuery(submittedQuery);
+    setSearchOpen(true);
+  }, [submittedQuery]);
+  const openSearch = useCallback(() => {
+    const anchor = searchAnchorRef.current;
+    if (!anchor) return;
+    anchor.measureInWindow((x, y, width) => {
+      setSearchAnchorLayout({ width, x, y });
+      showSearch();
+    });
+  }, [showSearch]);
+  const blurSearch = useCallback(() => {
+    if (searchBlurTimer.current) clearTimeout(searchBlurTimer.current);
+    searchBlurTimer.current = setTimeout(() => {
+      setDraftQuery(submittedQueryRef.current);
+      setSuggestionQuery(submittedQueryRef.current);
+      setSearchOpen(false);
+    }, 120);
+  }, []);
+  const dismissSearch = useCallback(() => {
+    if (searchBlurTimer.current) clearTimeout(searchBlurTimer.current);
+    Keyboard.dismiss();
+    setDraftQuery(submittedQueryRef.current);
+    setSuggestionQuery(submittedQueryRef.current);
+    setSearchOpen(false);
+  }, []);
+  const submitSearch = useCallback((nextQuery?: string) => {
+    const normalizedQuery = (nextQuery ?? draftQuery).trim();
+    setDraftQuery(normalizedQuery);
+    setSuggestionQuery(normalizedQuery);
+    setSubmittedQuery(normalizedQuery);
+    setSearchOpen(false);
+    Keyboard.dismiss();
+  }, [draftQuery]);
   const snapFilterSheet = useCallback((toValue: number) => {
     filterSheetSnapY.current = toValue;
     Animated.spring(filterSheetY, {
@@ -107,6 +175,10 @@ export function SearchScreen({ navigation, route }: SearchProps) {
     filterSheetSnapY.current = filterSheetClosedY;
     setFilterOpen(true);
   }, [filterSheetY]);
+  const openFiltersFromSearch = useCallback(() => {
+    dismissSearch();
+    openFilters();
+  }, [dismissSearch, openFilters]);
   const closeFilters = useCallback(() => {
     filterSheetSnapY.current = filterSheetClosedY;
     Animated.timing(filterSheetY, {
@@ -117,11 +189,11 @@ export function SearchScreen({ navigation, route }: SearchProps) {
       if (finished) setFilterOpen(false);
     });
   }, [filterSheetY]);
-  const toggleFilterSheetPosition = useCallback(() => {
-    snapFilterSheet(filterSheetSnapY.current <= filterSheetRestingY / 2 ? filterSheetRestingY : filterSheetExpandedY);
-  }, [snapFilterSheet]);
   const filterSheetPanResponder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onStartShouldSetPanResponderCapture: () => true,
     onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
+    onMoveShouldSetPanResponderCapture: (_, gesture) => Math.abs(gesture.dy) > 4 && Math.abs(gesture.dy) > Math.abs(gesture.dx),
     onPanResponderGrant: () => {
       dragOriginY.current = filterSheetSnapY.current;
       filterSheetY.stopAnimation((value) => {
@@ -135,21 +207,22 @@ export function SearchScreen({ navigation, route }: SearchProps) {
     },
     onPanResponderRelease: (_, gesture) => {
       const currentPosition = Math.max(filterSheetExpandedY, dragOriginY.current + gesture.dy);
-      const projectedPosition = currentPosition + gesture.vy * 72;
-      if (projectedPosition > 245) {
+      const crossedDistanceThreshold = currentPosition >= filterSheetCloseThresholdY;
+      const fastDownwardSwipe = gesture.vy >= filterSheetCloseVelocity && currentPosition >= filterSheetSwipeMinimumY;
+      if (crossedDistanceThreshold || fastDownwardSwipe) {
         closeFilters();
         return;
       }
-      snapFilterSheet(projectedPosition > filterSheetRestingY / 2 ? filterSheetRestingY : filterSheetExpandedY);
+      snapFilterSheet(filterSheetExpandedY);
     },
-    onPanResponderTerminate: (_, gesture) => {
-      const currentPosition = Math.max(filterSheetExpandedY, dragOriginY.current + gesture.dy);
-      snapFilterSheet(currentPosition > filterSheetRestingY / 2 ? filterSheetRestingY : filterSheetExpandedY);
-    },
+    onPanResponderTerminate: () => snapFilterSheet(filterSheetExpandedY),
+    onPanResponderTerminationRequest: () => false,
+    onShouldBlockNativeResponder: () => true,
   }), [closeFilters, filterSheetY, snapFilterSheet]);
   const results = useMemo(() => {
+    const normalizedQuery = normalizeSearchText(submittedQuery);
     const filtered = products.filter((product) =>
-      (!query || product.title.toLowerCase().includes(query.toLowerCase())) &&
+      (!normalizedQuery || normalizeSearchText(product.title).includes(normalizedQuery)) &&
       (!category || product.categoryId === category) &&
       (!saleOnly || Boolean(product.previousPrice)) &&
       product.price <= maxPrice,
@@ -157,27 +230,84 @@ export function SearchScreen({ navigation, route }: SearchProps) {
     if (sort === 'low') return [...filtered].sort((a, b) => a.price - b.price);
     if (sort === 'high') return [...filtered].sort((a, b) => b.price - a.price);
     return filtered;
-  }, [category, maxPrice, query, saleOnly, sort]);
+  }, [category, maxPrice, saleOnly, sort, submittedQuery]);
   const activeFilters = Number(saleOnly) + Number(maxPrice < 5000) + Number(sort !== 'featured');
+  const suggestions = useMemo<SearchSuggestion[]>(() => {
+    const normalizedDraft = normalizeSearchText(suggestionQuery);
+    if (!normalizedDraft) {
+      return [
+        ...popularSearches.slice(0, 2).map((label, index) => ({ id: `popular-${index}`, icon: 'trending-up-outline' as const, kind: 'query' as const, label, meta: 'Búsqueda popular', value: label })),
+        ...categories.slice(0, 1).map((item) => ({ id: `category-${item.id}`, icon: item.icon as keyof typeof Ionicons.glyphMap, kind: 'category' as const, label: item.name, meta: 'Categoría', value: item.id })),
+      ];
+    }
+
+    const categorySuggestions = categories
+      .filter((item) => normalizeSearchText(item.name).includes(normalizedDraft))
+      .slice(0, 2)
+      .map((item) => ({ id: `category-${item.id}`, icon: item.icon as keyof typeof Ionicons.glyphMap, kind: 'category' as const, label: item.name, meta: 'Categoría', value: item.id }));
+    const productSuggestions = products
+      .filter((product) => normalizeSearchText(product.title).includes(normalizedDraft))
+      .slice(0, 5)
+      .map((product) => ({ id: `product-${product.id}`, icon: 'cube-outline' as const, kind: 'product' as const, label: product.title, meta: 'Producto', value: product.title }));
+
+    return [...categorySuggestions, ...productSuggestions].slice(0, 3);
+  }, [suggestionQuery]);
+
+  const selectSuggestion = useCallback((suggestion: SearchSuggestion) => {
+    if (suggestion.kind === 'category') {
+      setCategory(suggestion.value);
+      setDraftQuery('');
+      setSuggestionQuery('');
+      setSubmittedQuery('');
+      setSearchOpen(false);
+      Keyboard.dismiss();
+      return;
+    }
+    submitSearch(suggestion.value);
+  }, [submitSearch]);
+
+  useEffect(() => {
+    if (!searchOpen) return undefined;
+    const timer = setTimeout(() => setSuggestionQuery(draftQuery), 220);
+    return () => clearTimeout(timer);
+  }, [draftQuery, searchOpen]);
 
   useFocusEffect(useCallback(() => {
     if (!route.params?.focusSearch) return undefined;
+    openSearch();
+    navigation.setParams({ focusSearch: undefined, focusRequestId: undefined });
+    return undefined;
+  }, [navigation, openSearch, route.params?.focusRequestId, route.params?.focusSearch]));
+
+  useEffect(() => {
+    if (!searchOpen) return undefined;
     let focusTimer: ReturnType<typeof setTimeout> | undefined;
     const interaction = InteractionManager.runAfterInteractions(() => {
-      focusTimer = setTimeout(() => {
-        searchInputRef.current?.focus();
-        navigation.setParams({ focusSearch: undefined, focusRequestId: undefined });
-      }, Platform.OS === 'web' ? 320 : 80);
+      focusTimer = setTimeout(() => searchInputRef.current?.focus(), Platform.OS === 'web' ? 240 : 60);
     });
     return () => {
       interaction.cancel();
       if (focusTimer) clearTimeout(focusTimer);
     };
-  }, [navigation, route.params?.focusRequestId, route.params?.focusSearch]));
+  }, [searchOpen]);
+
+  useEffect(() => {
+    submittedQueryRef.current = submittedQuery;
+  }, [submittedQuery]);
+
+  useEffect(() => () => {
+    if (searchBlurTimer.current) clearTimeout(searchBlurTimer.current);
+  }, []);
 
   useEffect(() => {
     if (route.params?.categoryId) setCategory(route.params.categoryId);
   }, [route.params?.categoryId]);
+
+  useEffect(() => {
+    if (!route.params?.showDeals) return;
+    setSaleOnly(true);
+    navigation.setParams({ filterRequestId: undefined, showDeals: undefined });
+  }, [navigation, route.params?.filterRequestId, route.params?.showDeals]);
 
   useEffect(() => {
     if (!filterOpen) return;
@@ -186,23 +316,74 @@ export function SearchScreen({ navigation, route }: SearchProps) {
   }, [filterOpen, filterSheetY, snapFilterSheet]);
 
   return (
-    <Screen>
+    <Screen tabScreen>
       <Text style={styles.pageTitle}>Encontrá lo que buscás</Text>
-      <SearchBar inputRef={searchInputRef} value={query} onChangeText={setQuery} onFilterPress={openFilters} />
+      <View collapsable={false} ref={searchAnchorRef} style={styles.searchAnchor}>
+        <SearchBar onFilterPress={openFilters} onPress={openSearch} value={submittedQuery} />
+      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
         <Pressable accessibilityRole="button" accessibilityState={{ selected: !category }} onPress={() => setCategory(null)} style={[styles.chip, !category && styles.chipActive]}><Text style={[styles.chipText, !category && styles.chipTextActive]}>Todo</Text></Pressable>
         {categories.map((item) => <Pressable accessibilityRole="button" accessibilityState={{ selected: category === item.id }} key={item.id} onPress={() => setCategory(item.id)} style={[styles.chip, category === item.id && styles.chipActive]}><Text style={[styles.chipText, category === item.id && styles.chipTextActive]}>{item.name}</Text></Pressable>)}
       </ScrollView>
       <View style={styles.resultsHeader}><Text style={styles.resultsCount}>{results.length} productos</Text><Pressable accessibilityRole="button" onPress={openFilters} style={[styles.filterButton, activeFilters > 0 && styles.filterButtonActive]}><Ionicons name="options-outline" size={18} color={activeFilters ? colors.white : colors.ink} /><Text style={[styles.filterText, activeFilters > 0 && styles.filterTextActive]}>Filtros{activeFilters ? ` · ${activeFilters}` : ''}</Text></Pressable></View>
-      {results.length ? <View style={styles.productGrid}>{results.map((product) => <ProductCard key={product.id} wide product={product} onPress={() => navigation.navigate('Product', { productId: product.id })} />)}</View> : <EmptyState icon="search-outline" title="No encontramos coincidencias" body="Probá otra búsqueda o limpiá los filtros activos." action={<Button label="Limpiar búsqueda" secondary onPress={() => { setQuery(''); setCategory(null); setSaleOnly(false); setMaxPrice(5000); setSort('featured'); }} />} />}
+      {results.length ? <View style={styles.productGrid}>{results.map((product) => <ProductCard key={product.id} wide product={product} onPress={() => navigation.navigate('Product', { productId: product.id })} />)}</View> : <EmptyState icon="search-outline" title="No encontramos coincidencias" body="Probá otra búsqueda o limpiá los filtros activos." action={<Button label="Limpiar búsqueda" secondary onPress={() => { setSubmittedQuery(''); setDraftQuery(''); setSuggestionQuery(''); setCategory(null); setSaleOnly(false); setMaxPrice(5000); setSort('featured'); }} />} />}
+      <Modal animationType="fade" onRequestClose={dismissSearch} presentationStyle="overFullScreen" statusBarTranslucent transparent visible={searchOpen}>
+        <View style={styles.searchOverlay}>
+          <Pressable accessibilityLabel="Cerrar sugerencias" accessibilityRole="button" onPress={dismissSearch} style={styles.searchScrim} />
+          {searchAnchorLayout ? (
+            <View style={[styles.searchModalAnchor, { left: searchAnchorLayout.x, top: searchAnchorLayout.y, width: searchAnchorLayout.width }]}>
+              <View style={styles.searchBarForeground}>
+                <SearchBar
+                  inputRef={searchInputRef}
+                  onBlur={blurSearch}
+                  onChangeText={setDraftQuery}
+                  onFilterPress={openFiltersFromSearch}
+                  onSubmitEditing={() => submitSearch()}
+                  value={draftQuery}
+                />
+              </View>
+              <View style={styles.searchDropdown}>
+                <ScrollView contentContainerStyle={styles.suggestionList} keyboardShouldPersistTaps="handled" nestedScrollEnabled showsVerticalScrollIndicator={false} style={styles.suggestionScroll}>
+                  <Text style={styles.suggestionHeading}>{draftQuery.trim() ? 'Sugerencias' : 'Popular ahora'}</Text>
+                  {suggestions.length ? suggestions.map((suggestion) => (
+                    <Pressable accessibilityRole="button" key={suggestion.id} onPress={() => selectSuggestion(suggestion)} style={({ pressed }) => [styles.suggestionItem, pressed && styles.suggestionPressed]}>
+                      <View style={styles.suggestionIcon}><Ionicons name={suggestion.icon} size={19} color={colors.tealDark} /></View>
+                      <View style={styles.suggestionCopy}><Text numberOfLines={1} style={styles.suggestionLabel}>{suggestion.label}</Text><Text style={styles.suggestionMeta}>{suggestion.meta}</Text></View>
+                      <Ionicons name={suggestion.kind === 'category' ? 'arrow-forward' : 'return-down-forward'} size={18} color={colors.muted} />
+                    </Pressable>
+                  )) : <View style={styles.suggestionEmpty}><Ionicons name="sparkles-outline" size={21} color={colors.tealDark} /><Text style={styles.suggestionEmptyText}>Presioná Buscar para ver todas las coincidencias.</Text></View>}
+                  {draftQuery.trim() ? (
+                    <Pressable accessibilityRole="button" onPress={() => submitSearch()} style={({ pressed }) => [styles.searchSubmit, pressed && styles.suggestionPressed]}>
+                      <View style={styles.searchSubmitCopy}><Text style={styles.searchSubmitLabel}>Buscar “{draftQuery.trim()}”</Text></View>
+                      <View style={styles.searchSubmitIcon}><Ionicons name="arrow-forward" size={18} color={colors.white} /></View>
+                    </Pressable>
+                  ) : null}
+                </ScrollView>
+              </View>
+            </View>
+          ) : null}
+        </View>
+      </Modal>
       <Modal visible={filterOpen} transparent animationType="fade" onRequestClose={closeFilters}>
         <View style={styles.modalRoot}>
           <Pressable accessibilityLabel="Cerrar filtros" accessibilityRole="button" onPress={closeFilters} style={styles.modalBackdrop} />
           <View style={styles.filterSheetFrame}>
             <Animated.View style={[styles.filterSheet, { transform: [{ translateY: filterSheetY }] }]}>
-              <Pressable accessibilityHint="Deslizá hacia arriba para expandir o hacia abajo para minimizar y cerrar" accessibilityLabel="Ajustar altura de filtros" accessibilityRole="button" onPress={toggleFilterSheetPosition} style={styles.sheetDragZone} {...filterSheetPanResponder.panHandlers}>
+              <View
+                accessibilityActions={filterSheetAccessibilityActions}
+                accessibilityHint="Deslizá hacia arriba para expandir o hacia abajo para minimizar y cerrar"
+                accessibilityLabel="Altura del panel de filtros"
+                accessibilityRole="adjustable"
+                accessible
+                onAccessibilityAction={({ nativeEvent }) => {
+                  if (nativeEvent.actionName === 'decrement') closeFilters();
+                  else snapFilterSheet(filterSheetExpandedY);
+                }}
+                style={styles.sheetDragZone}
+                {...filterSheetPanResponder.panHandlers}
+              >
                 <View style={styles.sheetHandle} />
-              </Pressable>
+              </View>
               <ScrollView contentContainerStyle={styles.filterContent} showsVerticalScrollIndicator={false}>
               <View style={styles.sheetHeader}><View><Text style={styles.sheetEyebrow}>PERSONALIZÁ TU BÚSQUEDA</Text><Text style={styles.sheetTitle}>Filtros</Text></View><Pressable accessibilityLabel="Cerrar filtros" accessibilityRole="button" onPress={closeFilters} style={styles.sheetClose}><Ionicons name="close" size={22} color={colors.ink} /></Pressable></View>
               <View style={styles.filterSection}><Text style={styles.filterLabel}>Ordenar por</Text><View style={styles.optionWrap}>{([['featured', 'Relevancia'], ['low', 'Menor precio'], ['high', 'Mayor precio']] as const).map(([value, label]) => <Pressable accessibilityRole="radio" accessibilityState={{ checked: sort === value }} key={value} onPress={() => setSort(value)} style={[styles.filterOption, sort === value && styles.filterOptionActive]}><Text style={[styles.filterOptionText, sort === value && styles.filterOptionTextActive]}>{label}</Text></Pressable>)}</View></View>
@@ -227,16 +408,6 @@ const styles = StyleSheet.create({
   locationCopy: { flex: 1 },
   locationLabel: { color: colors.muted, fontSize: 11 },
   locationValue: { color: colors.text, fontFamily: fonts.bodySemiBold, fontSize: 13 },
-  hero: { minHeight: 255, backgroundColor: colors.ink, borderRadius: radii.lg, marginTop: spacing.xl, overflow: 'hidden' },
-  heroCopy: { width: '70%', padding: spacing.xl, zIndex: 2, gap: spacing.sm },
-  heroEyebrow: { color: '#8FE0D5', fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 1.2 },
-  heroTitle: { color: colors.white, fontFamily: fonts.displayHeavy, fontSize: 31, lineHeight: 32, letterSpacing: -0.2 },
-  heroBody: { color: '#D6E6E4', lineHeight: 19, fontSize: 13 },
-  heroButton: { alignSelf: 'flex-start', backgroundColor: colors.white, borderRadius: radii.pill, paddingHorizontal: spacing.lg, paddingVertical: 10, marginTop: spacing.sm },
-  heroButtonText: { color: colors.ink, fontFamily: fonts.displayBold, fontSize: 16 },
-  heroArt: { position: 'absolute', width: 142, right: -8, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
-  heroOrb: { position: 'absolute', width: 190, height: 190, borderRadius: 95, backgroundColor: colors.teal, right: -48, top: 18 },
-  heroBag: { width: 92, height: 92, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)', transform: [{ rotate: '-5deg' }] },
   promiseRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.md, backgroundColor: colors.mint, borderRadius: radii.md, marginTop: spacing.md, paddingHorizontal: spacing.md },
   promise: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   promiseText: { color: colors.ink, fontFamily: fonts.bodySemiBold, fontSize: 10 },
@@ -260,12 +431,33 @@ const styles = StyleSheet.create({
   filterButtonActive: { backgroundColor: colors.ink, borderColor: colors.ink },
   filterText: { color: colors.ink, fontFamily: fonts.bodyBold },
   filterTextActive: { color: colors.white },
+  searchAnchor: { position: 'relative' },
+  searchOverlay: { flex: 1 },
+  searchModalAnchor: { position: 'absolute', zIndex: 2 },
+  searchBarForeground: { position: 'relative', zIndex: 2, elevation: 14 },
+  searchScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8,18,19,0.22)' },
+  searchDropdown: { position: 'absolute', top: 36, left: 0, right: 0, maxHeight: 290, zIndex: 1, elevation: 10, backgroundColor: colors.white, borderBottomLeftRadius: radii.lg, borderBottomRightRadius: radii.lg, paddingHorizontal: spacing.md, paddingTop: 30, paddingBottom: spacing.md, shadowColor: colors.ink, shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.16, shadowRadius: 22 },
+  suggestionScroll: { flexShrink: 1 },
+  suggestionList: { paddingTop: spacing.md },
+  suggestionHeading: { color: colors.muted, fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 0.7, marginBottom: spacing.sm, textTransform: 'uppercase' },
+  suggestionItem: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.line },
+  suggestionPressed: { opacity: 0.72 },
+  suggestionIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.mint },
+  suggestionCopy: { flex: 1 },
+  suggestionLabel: { color: colors.text, fontFamily: fonts.bodySemiBold, fontSize: 14 },
+  suggestionMeta: { color: colors.muted, fontSize: 11, marginTop: 2 },
+  suggestionEmpty: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm },
+  suggestionEmptyText: { flex: 1, color: colors.muted, fontSize: 13, lineHeight: 18 },
+  searchSubmit: { minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.ink, borderRadius: radii.md, paddingHorizontal: spacing.lg, marginTop: spacing.md },
+  searchSubmitCopy: { flex: 1 },
+  searchSubmitLabel: { color: colors.white, fontFamily: fonts.displayBold, fontSize: 16 },
+  searchSubmitIcon: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.teal },
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
   modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8,18,19,0.36)' },
   filterSheetFrame: { width: Platform.OS === 'web' ? 430 : '100%', maxWidth: '100%', maxHeight: '88%', alignSelf: 'center' },
   filterSheet: { width: '100%', maxHeight: '100%', backgroundColor: colors.white, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: spacing.xl, paddingBottom: 34, overflow: 'hidden' },
   filterContent: { paddingBottom: spacing.sm },
-  sheetDragZone: { minHeight: 46, alignItems: 'center', justifyContent: 'center' },
+  sheetDragZone: { minHeight: 54, alignItems: 'center', justifyContent: 'center', marginHorizontal: -spacing.xl },
   sheetHandle: { width: 48, height: 5, borderRadius: 3, backgroundColor: '#C8D1D1' },
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xl },
   sheetEyebrow: { color: colors.tealDark, fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1.2 },

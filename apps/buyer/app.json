@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "NOMI",
+    "slug": "nomi-buyer",
+    "owner": "samjess-team",
+    "version": "0.4.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "ni.nomi.buyer"
+    },
+    "android": {
+      "package": "ni.nomi.buyer",
+      "versionCode": 1,
+      "softwareKeyboardLayoutMode": "resize"
+    },
+    "splash": {
+      "backgroundColor": "#063B3D"
+    },
+    "plugins": [
+      "expo-font"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "163198a2-b4ac-4bb3-b430-c3010efc5190"
+      }
+    }
+  }
+}

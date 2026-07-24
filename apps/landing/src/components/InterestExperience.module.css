@@ -1,0 +1,205 @@
+.dialog {
+  width: min(92vw, 520px);
+  max-height: min(90vh, 90dvh);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  background: transparent;
+  color: var(--ink);
+  overflow: visible;
+}
+
+.dialog::backdrop {
+  background: rgba(3, 36, 38, 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.panel {
+  position: relative;
+  overflow: auto;
+  max-height: min(90vh, 90dvh);
+  padding: clamp(28px, 6vw, 48px);
+  border-radius: 28px;
+  background: var(--white);
+  box-shadow: 0 28px 90px rgba(3, 36, 38, 0.3);
+}
+
+.close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.form,
+.success {
+  display: grid;
+  gap: 16px;
+}
+
+.form h2,
+.success h2 {
+  max-width: 390px;
+  font-family: "Blinker", Arial, sans-serif;
+  font-size: clamp(34px, 8vw, 48px);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+
+.eyebrow {
+  color: var(--teal-dark);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+.intro,
+.success p:not(.eyebrow) {
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.roleFieldset {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.roleFieldset legend,
+.emailLabel {
+  margin-bottom: 8px;
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.roleOptions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.roleOptions label {
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+}
+
+.roleOptions input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.roleOptions .roleActive {
+  border-color: var(--teal);
+  background: var(--mint);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.roleOptions label:has(input:focus-visible) {
+  outline: 3px solid rgba(7, 147, 146, 0.45);
+  outline-offset: 2px;
+}
+
+.emailLabel {
+  margin: 4px 0 -8px;
+}
+
+.emailInput {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+
+.emailInput:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 4px rgba(7, 147, 146, 0.12);
+}
+
+.emailInput[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.error {
+  margin-top: -8px;
+  color: var(--danger);
+  font-size: 0.78rem;
+}
+
+.primaryButton {
+  min-height: 52px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--white);
+  font: 600 0.92rem "Inter", Arial, sans-serif;
+  cursor: pointer;
+}
+
+.disclaimer {
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.success {
+  justify-items: start;
+  padding-top: 16px;
+}
+
+.successMark {
+  display: grid;
+  width: 66px;
+  height: 66px;
+  place-items: center;
+  border-radius: 22px;
+  background: var(--teal);
+  color: var(--white);
+  font-size: 30px;
+  font-weight: 600;
+}
+
+.success .primaryButton {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.storeLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 480px) {
+  .dialog {
+    width: calc(100vw - 24px);
+  }
+
+  .panel {
+    padding: 30px 22px 24px;
+    border-radius: 22px;
+  }
+}

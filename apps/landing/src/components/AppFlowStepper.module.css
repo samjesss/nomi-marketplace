@@ -1,0 +1,249 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  margin-top: 40px;
+}
+
+.stepTabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.stepTab {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--white);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 200ms ease, background-color 200ms ease, color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+}
+
+.stepTab:hover {
+  border-color: var(--teal);
+  transform: translateY(-2px);
+}
+
+.stepTab:focus-visible {
+  outline: 3px solid rgba(7, 147, 146, 0.28);
+  outline-offset: 3px;
+}
+
+.stepTabActive {
+  border-color: var(--teal);
+  background: var(--ink);
+  color: var(--white);
+  box-shadow: var(--shadow-card);
+}
+
+.stepNumber {
+  display: flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--mint);
+  color: var(--teal-dark);
+  font-family: "Blinker", Arial, sans-serif;
+  font-size: 1.2rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  transition: all 200ms ease;
+}
+
+.stepTabActive .stepNumber {
+  background: var(--teal);
+  color: var(--white);
+}
+
+.stepTabCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tabTitleMobile {
+  display: none;
+}
+
+.stepTabCopy strong {
+  font-family: "Blinker", Arial, sans-serif;
+  font-size: 1.25rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.stepTabActive .stepTabCopy strong {
+  color: var(--white);
+}
+
+.stepTabCopy span {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.stepTabActive .stepTabCopy span {
+  color: #c8e6e2;
+}
+
+.previewPanel {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  align-items: center;
+  gap: 40px;
+  padding: 40px 48px;
+  border: 1px solid rgba(7, 147, 146, 0.15);
+  border-radius: var(--radius-large);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(232, 244, 241, 0.6));
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 44px rgba(3, 36, 38, 0.1);
+}
+
+.previewCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.previewBadge {
+  align-self: flex-start;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--mint-strong);
+  color: var(--teal-dark);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.previewTitle {
+  font-size: 1.9rem;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.previewDescription {
+  font-size: 1.02rem;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.highlightList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.highlightList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.checkIcon {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--teal);
+  color: var(--white);
+  font-size: 0.8rem;
+}
+
+.previewMockup {
+  display: flex;
+  justify-content: center;
+}
+
+.mockupFrame {
+  width: 240px;
+  border-radius: 36px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(3, 36, 38, 0.22);
+  border: 4px solid var(--ink);
+  background: var(--ink);
+}
+
+.mockupImage {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+@media (max-width: 900px) {
+  .previewPanel {
+    grid-template-columns: 1fr;
+    padding: 32px 24px;
+  }
+
+  .mockupFrame {
+    width: 200px;
+  }
+}
+
+@media (max-width: 720px) {
+  .wrapper {
+    gap: 24px;
+    margin-top: 30px;
+  }
+
+  .stepTabs {
+    gap: 8px;
+  }
+
+  .stepTab {
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 6px;
+    text-align: center;
+  }
+
+  .stepNumber {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+
+  .stepTabCopy strong {
+    font-size: 0.98rem;
+  }
+
+  .tabTitleDesktop,
+  .stepTabCopy > span {
+    display: none;
+  }
+
+  .tabTitleMobile {
+    display: block;
+  }
+
+  .previewPanel {
+    gap: 28px;
+    padding: 28px 20px;
+  }
+
+  .previewTitle {
+    font-size: 1.65rem;
+  }
+
+  .mockupFrame {
+    width: min(220px, 80vw);
+  }
+}

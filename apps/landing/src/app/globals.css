@@ -1,0 +1,232 @@
+@font-face {
+  font-family: "Blinker";
+  src: url("/fonts/Blinker-700.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Blinker";
+  src: url("/fonts/Blinker-800.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-400.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-600.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+:root {
+  --ink: #072f31;
+  --ink-deep: #032426;
+  --teal: #079392;
+  --teal-dark: #057675;
+  --mint: #e8f4f1;
+  --mint-strong: #d7ebe6;
+  --sage: #6f9c94;
+  --sand: #d7ac83;
+  --sand-light: #f4e5d7;
+  --coral: #cb2d31;
+  --white: #ffffff;
+  --surface: #f6f7f8;
+  --line: #dfe7e5;
+  --text: #142121;
+  --muted: #687777;
+  --success: #17825f;
+  --danger: #c84444;
+  --shadow-soft: 0 24px 70px rgba(3, 36, 38, 0.12);
+  --shadow-card: 0 14px 38px rgba(3, 36, 38, 0.08);
+  --page-width: 1180px;
+  --radius-large: 32px;
+  --radius-medium: 22px;
+  --radius-small: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--white);
+  font-family: "Inter", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--ink);
+  font-family: "Blinker", Arial, sans-serif;
+  line-height: 1.03;
+  letter-spacing: -0.025em;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 3px solid rgba(7, 147, 146, 0.45);
+  outline-offset: 3px;
+}
+
+.skipLink {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 999px;
+  color: var(--white);
+  background: var(--ink);
+  font-weight: 600;
+  transform: translateY(-160%);
+  transition: transform 180ms ease;
+}
+
+.skipLink:focus {
+  transform: translateY(0);
+}
+
+.container {
+  width: min(calc(100% - 40px), var(--page-width));
+  margin-inline: auto;
+}
+
+.eyebrow {
+  margin-bottom: 14px;
+  color: var(--teal-dark);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.buttonPrimary,
+.buttonSecondary,
+.buttonLight {
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 22px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.buttonPrimary {
+  color: var(--white);
+  background: var(--ink);
+}
+
+.buttonPrimary:hover {
+  background: var(--teal-dark);
+  transform: translateY(-2px);
+}
+
+.buttonSecondary {
+  border-color: rgba(7, 47, 49, 0.25);
+  color: var(--ink);
+  background: var(--white);
+}
+
+.buttonSecondary:hover {
+  border-color: var(--teal);
+  color: var(--teal-dark);
+  transform: translateY(-2px);
+}
+
+.buttonLight {
+  color: var(--ink);
+  background: var(--white);
+}
+
+.buttonLight:hover {
+  background: var(--mint);
+  transform: translateY(-2px);
+}
+
+@media (max-width: 520px) {
+  .container {
+    width: min(calc(100% - 28px), var(--page-width));
+  }
+
+  .buttonPrimary,
+  .buttonSecondary,
+  .buttonLight {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

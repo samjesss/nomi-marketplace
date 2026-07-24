@@ -1,0 +1,15 @@
+{
+  "name": "nomi-marketplace",
+  "version": "0.4.0",
+  "private": true,
+  "packageManager": "pnpm@10.14.0",
+  "scripts": {
+    "buyer": "pnpm --filter @nomi/buyer start",
+    "buyer:ios": "pnpm --filter @nomi/buyer ios",
+    "landing": "pnpm --filter @nomi/landing dev",
+    "build:landing": "pnpm --filter @nomi/landing build",
+    "build:buyer:web": "pnpm --filter @nomi/buyer build:web",
+    "typecheck": "pnpm --filter @nomi/buyer typecheck",
+    "test": "pnpm --filter @nomi/buyer test"
+  }
+}

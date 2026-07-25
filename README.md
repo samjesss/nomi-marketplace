@@ -1,6 +1,6 @@
 # NOMI Marketplace
 
-Prototipo reutilizable del marketplace de Nicaragua. El primer frente implementado es la app compradora para iPhone, construida con Expo, React Native y TypeScript.
+NOMI 0.4.0 es un prototipo reutilizable del marketplace de Nicaragua. Incluye un landing institucional en Next.js y la app compradora para iPhone, construida con Expo, React Native y TypeScript.
 
 ## Estado actual
 
@@ -23,12 +23,24 @@ Flujos disponibles:
 - cancelaciones, devoluciones, daños y solicitudes de soporte simuladas;
 - reglas diferenciadas para pago protegido y contra entrega.
 
-La versión base publicada es `prototype-v0.3.0`. Las mejoras posteriores se validan primero en una rama de trabajo antes de integrarse a `main`; el campo `version` no se cambia hasta aprobar una nueva candidata completa.
+La release `0.4.0` presenta el nuevo landing como puerta de entrada del producto y conserva la experiencia compradora refinada. NOMI sigue siendo un prototipo: las integraciones de negocio y los datos de la app buyer continúan siendo simulados.
+
+## Novedades 0.4.0
+
+- landing responsive con propuesta de valor, recorridos para compradores y vendedores, categorías locales, principios de confianza y FAQ;
+- modal de registro de interés con validación local y navegación accesible;
+- búsqueda, filtros, ofertas, transición Inicio → Buscar y defensas de datos reforzadas en la app buyer;
+- assets de producto optimizados y una base de componentes más mantenible.
 
 ## Estructura
 
 ```text
 apps/
+  landing/                Sitio institucional y registro de interés (Next.js)
+    src/
+      app/                Rutas, layout, metadata y export estático
+      components/         Secciones y componentes interactivos
+      content/            Navegación y copy del sitio
   buyer/                  App móvil del comprador
     src/
       components/         Componentes reutilizables
@@ -51,7 +63,8 @@ Los futuros frentes `seller`, `rider` y `admin` se agregarán como aplicaciones 
 
 - Node.js 20.19 o posterior
 - pnpm 10.14 o posterior
-- Expo Go en un iPhone para pruebas rápidas
+- Expo Go en un iPhone para pruebas rápidas de la app buyer
+- un navegador moderno para revisar el landing
 
 ## Ejecución
 
@@ -65,15 +78,27 @@ Alternativamente, desde una terminal configurada:
 
 ```bash
 pnpm install
+pnpm landing
+```
+
+Para abrir la app buyer:
+
+```bash
 pnpm buyer
 ```
 
-Escanear el código QR con Expo Go. En este prototipo cualquier envío de los formularios de acceso inicia una sesión simulada.
+El landing queda disponible en `http://localhost:3000`. Para buyer, escanear el código QR con Expo Go. En este prototipo cualquier envío de los formularios de acceso inicia una sesión simulada.
 
 ## Verificación
 
 ```bash
-pnpm typecheck
+pnpm --filter @nomi/landing typecheck
+pnpm --filter @nomi/landing lint
+pnpm --filter @nomi/landing test
+pnpm build:landing
+pnpm --filter @nomi/buyer typecheck
+pnpm --filter @nomi/buyer test
+pnpm build:buyer:web
 pnpm --filter @nomi/buyer exec expo export --platform ios
 ```
 

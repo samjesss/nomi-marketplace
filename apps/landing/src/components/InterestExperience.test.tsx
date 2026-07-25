@@ -50,4 +50,15 @@ describe("InterestExperience", () => {
     expect(trigger).toHaveFocus();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("mantiene el modal abierto al cambiar de audiencia", async () => {
+    const user = userEvent.setup();
+    render(<TestExperience />);
+
+    await user.click(screen.getByRole("button", { name: "Abrir comprador" }));
+    await user.click(screen.getByRole("radio", { name: "Vender" }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Vender" })).toBeChecked();
+  });
 });

@@ -133,6 +133,13 @@
   text-decoration: none;
 }
 
+.mobileActions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
 .footer {
   padding: 64px 0 30px;
   color: rgba(255, 255, 255, 0.78);

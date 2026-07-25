@@ -40,6 +40,31 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${publicSiteUrl}/#website`,
+        "url": publicSiteUrl,
+        "name": siteConfig.name,
+        "description": siteConfig.description,
+        "inLanguage": "es-NI",
+      },
+      {
+        "@type": "Organization",
+        "@id": `${publicSiteUrl}/#organization`,
+        "name": siteConfig.company.legalName ?? siteConfig.name,
+        "url": publicSiteUrl,
+        "logo": `${publicSiteUrl}/icon.png`,
+        ...(siteConfig.company.email ? { email: siteConfig.company.email } : {}),
+        ...(siteConfig.company.phone ? { telephone: siteConfig.company.phone } : {}),
+        ...(siteConfig.company.address ? { address: siteConfig.company.address } : {}),
+      },
+    ],
+  };
+  const jsonLdText = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+
   return (
     <html lang="es-NI">
       <body>
@@ -51,6 +76,10 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           {children}
           <SiteFooter />
         </InterestProvider>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdText }}
+        />
       </body>
     </html>
   );

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AudienceAction } from "@/components/InterestExperience";
+import { mainNavItems } from "@/content/navigation";
 import styles from "./SiteChrome.module.css";
 
 export function SiteHeader() {
@@ -29,22 +30,18 @@ export function SiteHeader() {
           NOMI
         </Link>
         <nav className={styles.nav} aria-label="Navegación principal">
-          <Link className={styles.navLink} href="/#como-funciona">
-            Cómo funciona
-          </Link>
-          <Link className={styles.navLink} href="/#confianza">
-            Confianza
-          </Link>
-          <Link className={styles.navLink} href="/nosotros">
-            Nosotros
-          </Link>
-          <Link className={styles.navLink} href="/contacto">
-            Contacto
-          </Link>
+          {mainNavItems.map((item) => (
+            <Link key={item.href} className={styles.navLink} href={item.href}>
+              {item.label}
+            </Link>
+          ))}
         </nav>
         <div className={styles.headerRight}>
+          <AudienceAction role="buyer" className={`buttonSecondary ${styles.headerAction}`}>
+            Comprar
+          </AudienceAction>
           <AudienceAction role="seller" className={`buttonPrimary ${styles.headerAction}`}>
-            Quiero vender
+            Vender
           </AudienceAction>
           <button
             aria-controls="mobile-navigation"
@@ -62,19 +59,24 @@ export function SiteHeader() {
       {mobileOpen ? (
         <div className={styles.mobileDrawer} id="mobile-navigation">
           <nav aria-label="Navegación móvil" className={styles.mobileNav}>
-            <Link className={styles.mobileNavLink} href="/#como-funciona" onClick={() => setMobileOpen(false)}>
-              Cómo funciona
-            </Link>
-
-            <Link className={styles.mobileNavLink} href="/#confianza" onClick={() => setMobileOpen(false)}>
-              Confianza
-            </Link>
-            <Link className={styles.mobileNavLink} href="/nosotros" onClick={() => setMobileOpen(false)}>
-              Nosotros
-            </Link>
-            <Link className={styles.mobileNavLink} href="/contacto" onClick={() => setMobileOpen(false)}>
-              Contacto
-            </Link>
+            {mainNavItems.map((item) => (
+              <Link
+                key={item.href}
+                className={styles.mobileNavLink}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+              >
+                {item.label}
+              </Link>
+            ))}
+            <div className={styles.mobileActions}>
+              <AudienceAction role="buyer" className="buttonSecondary">
+                Quiero comprar
+              </AudienceAction>
+              <AudienceAction role="seller" className="buttonPrimary">
+                Quiero vender
+              </AudienceAction>
+            </div>
           </nav>
         </div>
       ) : null}

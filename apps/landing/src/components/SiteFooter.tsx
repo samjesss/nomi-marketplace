@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AudienceAction } from "@/components/InterestExperience";
 import { siteConfig } from "@/config/site";
+import { footerCompanyLinks, footerExploreLinks } from "@/content/navigation";
 import styles from "./SiteChrome.module.css";
 
 export function SiteFooter() {
@@ -9,7 +10,9 @@ export function SiteFooter() {
     siteConfig.company.address,
     siteConfig.company.email,
   ].filter(Boolean);
-  const socialLinks = Object.entries(siteConfig.social).filter((entry): entry is [string, string] => Boolean(entry[1]));
+  const socialLinks = Object.entries(siteConfig.social).filter(
+    (entry): entry is [string, string] => Boolean(entry[1])
+  );
 
   return (
     <footer className={styles.footer}>
@@ -27,8 +30,14 @@ export function SiteFooter() {
           <div>
             <h2 className={styles.footerTitle}>Explorá</h2>
             <div className={styles.footerLinks}>
-              <Link href="/#como-funciona">Cómo funciona</Link>
-              <Link href="/#para-vos">Para compradores</Link>
+              {footerExploreLinks.map((link) => (
+                <Link key={link.href} href={link.href}>
+                  {link.label}
+                </Link>
+              ))}
+              <AudienceAction role="buyer" className={styles.footerLinkButton}>
+                Para compradores
+              </AudienceAction>
               <AudienceAction role="seller" className={styles.footerLinkButton}>
                 Para vendedores
               </AudienceAction>
@@ -38,10 +47,11 @@ export function SiteFooter() {
           <div>
             <h2 className={styles.footerTitle}>NOMI</h2>
             <div className={styles.footerLinks}>
-              <Link href="/nosotros">Nosotros</Link>
-              <Link href="/contacto">Contacto</Link>
-              <Link href="/privacidad">Privacidad</Link>
-              <Link href="/terminos">Términos</Link>
+              {footerCompanyLinks.map((link) => (
+                <Link key={link.href} href={link.href}>
+                  {link.label}
+                </Link>
+              ))}
             </div>
           </div>
 

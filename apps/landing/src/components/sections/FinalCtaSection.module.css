@@ -1,0 +1,68 @@
+.card {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(3rem, 6vw, 5rem) clamp(2rem, 5vw, 4rem);
+  border-radius: var(--radius-large);
+  color: var(--white);
+  background:
+    radial-gradient(circle at 90% 10%, rgba(215, 172, 131, 0.25), transparent 40%),
+    linear-gradient(135deg, var(--ink) 0%, var(--ink-deep) 100%);
+  box-shadow: 0 24px 64px rgba(3, 36, 38, 0.24);
+}
+
+.card::before {
+  position: absolute;
+  right: -60px;
+  bottom: -100px;
+  width: 320px;
+  height: 320px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.content {
+  position: relative;
+  z-index: 2;
+  max-width: 680px;
+}
+
+.eyebrow {
+  margin-bottom: 12px;
+  color: #80d5cc;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin-bottom: 16px;
+  color: var(--white);
+  font-size: clamp(2.2rem, 4.5vw, 3.8rem);
+  line-height: 1.05;
+}
+
+.description {
+  margin-bottom: 32px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+@media (max-width: 520px) {
+  .card {
+    padding: 2.25rem 1.5rem;
+    text-align: center;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+}

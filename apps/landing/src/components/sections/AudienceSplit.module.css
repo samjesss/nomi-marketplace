@@ -1,0 +1,123 @@
+.audienceGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(1.25rem, 3vw, 2rem);
+}
+
+.card {
+  display: flex;
+  min-height: 400px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(2rem, 4.5vw, 3.25rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-soft);
+}
+
+.cardSeller {
+  border-color: transparent;
+  color: rgba(255, 255, 255, 0.82);
+  background: var(--ink);
+}
+
+.cardSeller:hover {
+  box-shadow: 0 20px 48px rgba(3, 36, 38, 0.28);
+}
+
+.badge {
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 32px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--teal-dark);
+  background: var(--mint);
+  font-family: "Blinker", Arial, sans-serif;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.cardSeller .badge {
+  color: var(--ink);
+  background: var(--sand);
+}
+
+.title {
+  margin-bottom: 12px;
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+}
+
+.cardSeller .title {
+  color: var(--white);
+}
+
+.subtitle {
+  margin-bottom: 24px;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.cardSeller .subtitle {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.benefitList {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 36px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.benefitItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 0.96rem;
+  line-height: 1.45;
+}
+
+.checkIcon {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  place-items: center;
+  margin-top: 1px;
+  border-radius: 50%;
+  color: var(--teal-dark);
+  background: var(--mint);
+  font-family: "Blinker", Arial, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.cardSeller .checkIcon {
+  color: var(--ink);
+  background: var(--sand);
+}
+
+.actionWrap {
+  margin-top: auto;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .audienceGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    min-height: auto;
+    padding: 2rem 1.5rem;
+  }
+}

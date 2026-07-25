@@ -1,0 +1,218 @@
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(3.5rem, 8vw, 6rem) 0 clamp(4rem, 9vw, 6.5rem);
+  background:
+    radial-gradient(circle at 85% 20%, rgba(215, 172, 131, 0.24), transparent 30%),
+    linear-gradient(145deg, #f9fcfb 0%, var(--mint) 100%);
+}
+
+.hero::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url("/images/landing-backdrop.webp");
+  background-position: center right;
+  background-size: cover;
+  content: "";
+  opacity: 0.18;
+  pointer-events: none;
+}
+
+.heroGrid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4.75rem);
+}
+
+.heroCopy h1 {
+  max-width: 680px;
+  margin-bottom: 20px;
+  font-size: clamp(2.8rem, 5.8vw, 5.5rem);
+  line-height: 1.04;
+}
+
+.heroCopy h1 span {
+  color: var(--teal-dark);
+}
+
+.heroLead {
+  max-width: 580px;
+  margin-bottom: 28px;
+  color: #3e5353;
+  font-size: clamp(1rem, 1.4vw, 1.15rem);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.mobileHighlights {
+  display: none;
+}
+
+.heroVisual {
+  position: relative;
+  display: grid;
+  min-height: 540px;
+  place-items: center;
+}
+
+.phone {
+  position: relative;
+  z-index: 2;
+  width: min(290px, 76vw);
+  padding: 9px;
+  border: 7px solid var(--ink-deep);
+  border-radius: 40px;
+  background: var(--ink-deep);
+  box-shadow: 0 32px 76px rgba(3, 36, 38, 0.22);
+  transform: rotate(2deg);
+}
+
+.phone::before {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  z-index: 3;
+  width: 70px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--ink-deep);
+  content: "";
+  transform: translateX(-50%);
+}
+
+.phoneImage {
+  width: 100%;
+  height: auto;
+  border-radius: 26px;
+}
+
+.floatingCard {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 215px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 16px 38px rgba(3, 36, 38, 0.12);
+  transition: transform 240ms ease;
+}
+
+.floatingCard:hover {
+  transform: translateY(-4px);
+}
+
+.floatingCard:first-of-type {
+  top: 60px;
+  left: -20px;
+}
+
+.floatingCard:last-of-type {
+  right: -10px;
+  bottom: 80px;
+}
+
+.floatingCard img {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.floatingCard span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.floatingCard strong {
+  display: block;
+  color: var(--ink);
+  font-size: 0.84rem;
+  line-height: 1.25;
+}
+
+@media (max-width: 980px) {
+  .heroGrid {
+    grid-template-columns: 1fr 0.85fr;
+  }
+
+  .floatingCard {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .heroGrid {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    text-align: center;
+  }
+
+  .heroCopy h1,
+  .heroLead {
+    margin-inline: auto;
+  }
+
+  .actions {
+    justify-content: center;
+  }
+
+  .mobileHighlights {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .mobileHighlightItem {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.7);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .heroVisual {
+    min-height: 440px;
+  }
+}
+
+@media (max-width: 520px) {
+  .actions {
+    flex-direction: column;
+  }
+
+  .mobileHighlights {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mobileHighlightItem {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .phone {
+    width: 230px;
+  }
+}

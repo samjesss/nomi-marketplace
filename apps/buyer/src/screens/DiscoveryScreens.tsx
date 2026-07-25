@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { useFocusEffect, type CompositeScreenProps } from '@react-navigation/native';
+import { useFocusEffect, useIsFocused, type CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, FlatList, InteractionManager, Keyboard, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
@@ -87,58 +87,84 @@ type SearchAnchorLayout = {
 
 function PriceRangeSlider({ minPrice, maxPrice, onChange }: { minPrice: number; maxPrice: number; onChange: (min: number, max: number) => void }) {
   const [trackWidth, setTrackWidth] = useState(0);
+
+  const minPriceRef = useRef(minPrice);
+  const maxPriceRef = useRef(maxPrice);
+  const onChangeRef = useRef(onChange);
+  const trackWidthRef = useRef(trackWidth);
+
+  minPriceRef.current = minPrice;
+  maxPriceRef.current = maxPrice;
+  onChangeRef.current = onChange;
+  trackWidthRef.current = trackWidth;
+
   const minStartRef = useRef(minPrice);
   const maxStartRef = useRef(maxPrice);
 
-  const valueToPosition = useCallback((value: number) => {
-    if (!trackWidth) return 0;
-    return ((value - priceRangeMin) / (priceRangeMax - priceRangeMin)) * trackWidth;
-  }, [trackWidth]);
-  const positionToValue = useCallback((position: number) => {
-    if (!trackWidth) return priceRangeMin;
-    const ratio = Math.max(0, Math.min(1, position / trackWidth));
-    return Math.round((priceRangeMin + ratio * (priceRangeMax - priceRangeMin)) / priceRangeStep) * priceRangeStep;
-  }, [trackWidth]);
-
   const minResponder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
+    onStartShouldSetPanResponderCapture: () => true,
     onMoveShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponderCapture: () => true,
     onPanResponderGrant: () => {
-      minStartRef.current = minPrice;
+      minStartRef.current = minPriceRef.current;
     },
     onPanResponderMove: (_, gesture) => {
-      const next = positionToValue(valueToPosition(minStartRef.current) + gesture.dx);
-      onChange(Math.min(next, maxPrice - priceRangeStep), maxPrice);
+      const width = trackWidthRef.current;
+      if (!width) return;
+      const startPos = ((minStartRef.current - priceRangeMin) / (priceRangeMax - priceRangeMin)) * width;
+      const currentPos = startPos + gesture.dx;
+      const ratio = Math.max(0, Math.min(1, currentPos / width));
+      const nextVal = Math.round((priceRangeMin + ratio * (priceRangeMax - priceRangeMin)) / priceRangeStep) * priceRangeStep;
+      const currentMax = maxPriceRef.current;
+      const validMin = Math.min(nextVal, currentMax - priceRangeStep);
+      onChangeRef.current(validMin, currentMax);
     },
     onPanResponderTerminationRequest: () => false,
-  }), [maxPrice, minPrice, onChange, positionToValue, valueToPosition]);
+    onPanResponderTerminate: () => {},
+  }), []);
+
   const maxResponder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
+    onStartShouldSetPanResponderCapture: () => true,
     onMoveShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponderCapture: () => true,
     onPanResponderGrant: () => {
-      maxStartRef.current = maxPrice;
+      maxStartRef.current = maxPriceRef.current;
     },
     onPanResponderMove: (_, gesture) => {
-      const next = positionToValue(valueToPosition(maxStartRef.current) + gesture.dx);
-      onChange(minPrice, Math.max(next, minPrice + priceRangeStep));
+      const width = trackWidthRef.current;
+      if (!width) return;
+      const startPos = ((maxStartRef.current - priceRangeMin) / (priceRangeMax - priceRangeMin)) * width;
+      const currentPos = startPos + gesture.dx;
+      const ratio = Math.max(0, Math.min(1, currentPos / width));
+      const nextVal = Math.round((priceRangeMin + ratio * (priceRangeMax - priceRangeMin)) / priceRangeStep) * priceRangeStep;
+      const currentMin = minPriceRef.current;
+      const validMax = Math.max(nextVal, currentMin + priceRangeStep);
+      onChangeRef.current(currentMin, validMax);
     },
     onPanResponderTerminationRequest: () => false,
-  }), [maxPrice, minPrice, onChange, positionToValue, valueToPosition]);
+    onPanResponderTerminate: () => {},
+  }), []);
 
-  const minPosition = valueToPosition(minPrice);
-  const maxPosition = valueToPosition(maxPrice);
+  const minPosition = trackWidth ? ((minPrice - priceRangeMin) / (priceRangeMax - priceRangeMin)) * trackWidth : 0;
+  const maxPosition = trackWidth ? ((maxPrice - priceRangeMin) / (priceRangeMax - priceRangeMin)) * trackWidth : 0;
+
   const updateFromTrack = useCallback((position: number) => {
-    const next = positionToValue(position);
+    if (!trackWidth) return;
+    const ratio = Math.max(0, Math.min(1, position / trackWidth));
+    const next = Math.round((priceRangeMin + ratio * (priceRangeMax - priceRangeMin)) / priceRangeStep) * priceRangeStep;
     if (Math.abs(next - minPrice) <= Math.abs(next - maxPrice)) {
       onChange(Math.min(next, maxPrice - priceRangeStep), maxPrice);
     } else {
       onChange(minPrice, Math.max(next, minPrice + priceRangeStep));
     }
-  }, [maxPrice, minPrice, onChange, positionToValue]);
+  }, [maxPrice, minPrice, onChange, trackWidth]);
 
   const adjustMin = useCallback((direction: number) => {
     onChange(Math.max(priceRangeMin, Math.min(minPrice + direction * priceRangeStep, maxPrice - priceRangeStep)), maxPrice);
   }, [maxPrice, minPrice, onChange]);
+
   const adjustMax = useCallback((direction: number) => {
     onChange(minPrice, Math.min(priceRangeMax, Math.max(maxPrice + direction * priceRangeStep, minPrice + priceRangeStep)));
   }, [maxPrice, minPrice, onChange]);
@@ -160,8 +186,10 @@ function PriceRangeSlider({ minPrice, maxPrice, onChange }: { minPrice: number; 
           accessibilityRole="adjustable"
           accessibilityValue={{ min: priceRangeMin, max: priceRangeMax, now: minPrice }}
           onAccessibilityAction={({ nativeEvent }) => adjustMin(nativeEvent.actionName === 'increment' ? 1 : -1)}
-          style={[styles.priceThumb, { left: minPosition - 12 }]}
-        />
+          style={[styles.priceThumbTouchTarget, { left: minPosition - 22 }]}
+        >
+          <View style={styles.priceThumb} />
+        </View>
         <View
           {...maxResponder.panHandlers}
           accessibilityActions={[{ name: 'increment', label: 'Aumentar precio máximo' }, { name: 'decrement', label: 'Disminuir precio máximo' }]}
@@ -169,8 +197,10 @@ function PriceRangeSlider({ minPrice, maxPrice, onChange }: { minPrice: number; 
           accessibilityRole="adjustable"
           accessibilityValue={{ min: priceRangeMin, max: priceRangeMax, now: maxPrice }}
           onAccessibilityAction={({ nativeEvent }) => adjustMax(nativeEvent.actionName === 'increment' ? 1 : -1)}
-          style={[styles.priceThumb, { left: maxPosition - 12 }]}
-        />
+          style={[styles.priceThumbTouchTarget, { left: maxPosition - 22 }]}
+        >
+          <View style={styles.priceThumb} />
+        </View>
       </View>
     </View>
   );
@@ -247,45 +277,59 @@ type SearchProps = CompositeScreenProps<BottomTabScreenProps<MainTabsParamList, 
 
 export function SearchScreen({ navigation, route }: SearchProps) {
   const reducedMotion = useReducedMotionPreference();
+  const isFocused = useIsFocused();
   const initialSearchSession = useRef(readSearchSession()).current;
   const [submittedQuery, setSubmittedQuery] = useState(initialSearchSession.query);
+  const [appliedCategory, setAppliedCategory] = useState<string | null>(route.params?.categoryId ?? initialSearchSession.category);
+  const [appliedSaleOnly, setAppliedSaleOnly] = useState(initialSearchSession.saleOnly);
+  const [appliedMinPrice, setAppliedMinPrice] = useState(initialSearchSession.minPrice);
+  const [appliedMaxPrice, setAppliedMaxPrice] = useState(initialSearchSession.maxPrice);
+  const [appliedSort, setAppliedSort] = useState<SearchSort>(initialSearchSession.sort);
+
+  const [draftCategory, setDraftCategory] = useState<string | null>(appliedCategory);
+  const [draftSaleOnly, setDraftSaleOnly] = useState(appliedSaleOnly);
+  const [draftMinPrice, setDraftMinPrice] = useState(appliedMinPrice);
+  const [draftMaxPrice, setDraftMaxPrice] = useState(appliedMaxPrice);
+  const [draftSort, setDraftSort] = useState<SearchSort>(appliedSort);
+
   const [draftQuery, setDraftQuery] = useState(initialSearchSession.query);
   const [suggestionQuery, setSuggestionQuery] = useState(initialSearchSession.query);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchAnchorLayout, setSearchAnchorLayout] = useState<SearchAnchorLayout | null>(null);
-  const [category, setCategory] = useState<string | null>(route.params?.categoryId ?? initialSearchSession.category);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [saleOnly, setSaleOnly] = useState(initialSearchSession.saleOnly);
-  const [minPrice, setMinPrice] = useState(initialSearchSession.minPrice);
-  const [maxPrice, setMaxPrice] = useState(initialSearchSession.maxPrice);
-  const [sort, setSort] = useState<SearchSort>(initialSearchSession.sort);
   const searchAnchorRef = useRef<View>(null);
   const searchInputRef = useRef<TextInput>(null);
 
   useEffect(() => {
-    writeSearchSession({ query: submittedQuery, category, saleOnly, minPrice, maxPrice, sort });
-  }, [category, maxPrice, minPrice, saleOnly, sort, submittedQuery]);
+    writeSearchSession({
+      query: submittedQuery,
+      category: appliedCategory,
+      saleOnly: appliedSaleOnly,
+      minPrice: appliedMinPrice,
+      maxPrice: appliedMaxPrice,
+      sort: appliedSort,
+    });
+  }, [appliedCategory, appliedMaxPrice, appliedMinPrice, appliedSaleOnly, appliedSort, submittedQuery]);
 
   const [loading, setLoading] = useState(false);
   const filterSheetTranslationY = useSharedValue(filterSheetClosedY);
 
+  const defaultAnchorY = Platform.OS === 'web' ? 70 : 80;
   const searchBlurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const submittedQueryRef = useRef(submittedQuery);
   const showSearch = useCallback(() => {
-    setDraftQuery(submittedQuery);
-    setSuggestionQuery(submittedQuery);
+    setDraftQuery(submittedQueryRef.current);
+    setSuggestionQuery(submittedQueryRef.current);
     setSearchOpen(true);
-  }, [submittedQuery]);
+  }, []);
   const openSearch = useCallback(() => {
+    showSearch();
     const anchor = searchAnchorRef.current;
     if (!anchor) return;
-    InteractionManager.runAfterInteractions(() => {
-      requestAnimationFrame(() => {
-        anchor.measureInWindow((_x, y) => {
-          setSearchAnchorLayout({ y });
-          showSearch();
-        });
-      });
+    anchor.measureInWindow((_x, y) => {
+      if (y && y > 0) {
+        setSearchAnchorLayout({ y });
+      }
     });
   }, [showSearch]);
   const dismissSearch = useCallback(() => {
@@ -314,21 +358,38 @@ export function SearchScreen({ navigation, route }: SearchProps) {
 
   const openFilters = useCallback(() => {
     Keyboard.dismiss();
+    setDraftCategory(appliedCategory);
+    setDraftSaleOnly(appliedSaleOnly);
+    setDraftMinPrice(appliedMinPrice);
+    setDraftMaxPrice(appliedMaxPrice);
+    setDraftSort(appliedSort);
+
     filterSheetTranslationY.value = filterSheetClosedY;
     setFilterOpen(true);
     filterSheetTranslationY.value = withTiming(filterSheetExpandedY, { duration: motion.duration.standard });
-  }, []);
+  }, [appliedCategory, appliedMaxPrice, appliedMinPrice, appliedSaleOnly, appliedSort, filterSheetTranslationY]);
+
   const openFiltersFromSearch = useCallback(() => {
     dismissSearch();
     openFilters();
   }, [dismissSearch, openFilters]);
+
   const closeFilters = useCallback(() => {
     filterSheetTranslationY.value = withTiming(filterSheetClosedY, { duration: motion.duration.fast }, (finished) => {
       if (finished) {
         runOnJS(setFilterOpen)(false);
       }
     });
-  }, []);
+  }, [filterSheetTranslationY]);
+
+  const applyFilters = useCallback(() => {
+    setAppliedCategory(draftCategory);
+    setAppliedSaleOnly(draftSaleOnly);
+    setAppliedMinPrice(draftMinPrice);
+    setAppliedMaxPrice(draftMaxPrice);
+    setAppliedSort(draftSort);
+    closeFilters();
+  }, [closeFilters, draftCategory, draftMaxPrice, draftMinPrice, draftSaleOnly, draftSort]);
 
   const gesture = useMemo(() => Gesture.Pan()
     .onChange((event) => {
@@ -343,7 +404,7 @@ export function SearchScreen({ navigation, route }: SearchProps) {
       } else {
         filterSheetTranslationY.value = withTiming(filterSheetExpandedY, { duration: motion.duration.fast });
       }
-    }), [closeFilters]);
+    }), [closeFilters, filterSheetTranslationY]);
 
   const filterSheetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: filterSheetTranslationY.value }],
@@ -353,16 +414,17 @@ export function SearchScreen({ navigation, route }: SearchProps) {
     const normalizedQuery = normalizeSearchText(submittedQuery);
     const filtered = products.filter((product) =>
       (!normalizedQuery || normalizeSearchText(product.title).includes(normalizedQuery)) &&
-      (!category || product.categoryId === category) &&
-      (!saleOnly || Boolean(product.previousPrice)) &&
-      product.price >= minPrice &&
-      product.price <= maxPrice,
+      (!appliedCategory || product.categoryId === appliedCategory) &&
+      (!appliedSaleOnly || Boolean(product.previousPrice)) &&
+      product.price >= appliedMinPrice &&
+      product.price <= appliedMaxPrice,
     );
-    if (sort === 'low') return [...filtered].sort((a, b) => a.price - b.price);
-    if (sort === 'high') return [...filtered].sort((a, b) => b.price - a.price);
+    if (appliedSort === 'low') return [...filtered].sort((a, b) => a.price - b.price);
+    if (appliedSort === 'high') return [...filtered].sort((a, b) => b.price - a.price);
     return filtered;
-  }, [category, maxPrice, minPrice, saleOnly, sort, submittedQuery]);
-  const activeFilters = Number(saleOnly) + Number(minPrice > priceRangeMin || maxPrice < priceRangeMax) + Number(sort !== 'featured');
+  }, [appliedCategory, appliedMaxPrice, appliedMinPrice, appliedSaleOnly, appliedSort, submittedQuery]);
+
+  const activeFilters = Number(appliedSaleOnly) + Number(appliedMinPrice > priceRangeMin || appliedMaxPrice < priceRangeMax) + Number(appliedSort !== 'featured');
   const suggestions = useMemo<SearchSuggestion[]>(() => {
     const normalizedDraft = normalizeSearchText(suggestionQuery);
     if (!normalizedDraft) {
@@ -386,7 +448,7 @@ export function SearchScreen({ navigation, route }: SearchProps) {
 
   const selectSuggestion = useCallback((suggestion: SearchSuggestion) => {
     if (suggestion.kind === 'category') {
-      setCategory(suggestion.value);
+      setAppliedCategory(suggestion.value);
       setDraftQuery('');
       setSuggestionQuery('');
       setSubmittedQuery('');
@@ -403,22 +465,61 @@ export function SearchScreen({ navigation, route }: SearchProps) {
     return () => clearTimeout(timer);
   }, [draftQuery, searchOpen]);
 
+  useEffect(() => {
+    if (!searchOpen || Platform.OS !== 'web') return undefined;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        dismissSearch();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [dismissSearch, searchOpen]);
+
   useFocusEffect(useCallback(() => {
     if (!route.params?.focusSearch) return undefined;
-    openSearch();
-    navigation.setParams({ focusSearch: undefined, focusRequestId: undefined });
+    let cancelled = false;
+    let revealed = false;
+    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+    const revealSearch = () => {
+      if (cancelled || revealed) return;
+      revealed = true;
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+      openSearch();
+      navigation.setParams({ focusSearch: undefined, focusRequestId: undefined });
+    };
+    const removeTransitionListener = navigation.addListener('transitionEnd', (event) => {
+      if (!event.target || event.target === route.key) revealSearch();
+    });
+    fallbackTimer = setTimeout(revealSearch, reducedMotion ? motion.duration.instant : motion.duration.fast);
+
+    return () => {
+      cancelled = true;
+      removeTransitionListener();
+      if (fallbackTimer) clearTimeout(fallbackTimer);
+    };
+  }, [navigation, openSearch, reducedMotion, route.key, route.params?.focusRequestId, route.params?.focusSearch]));
+
+  useEffect(() => {
+    if (isFocused) return undefined;
+    dismissSearch();
     return undefined;
-  }, [navigation, openSearch, route.params?.focusRequestId, route.params?.focusSearch]));
+  }, [dismissSearch, isFocused]);
 
   useEffect(() => {
     if (!searchOpen) return undefined;
-    let focusTimer: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false;
+    let focusFrame: ReturnType<typeof requestAnimationFrame> | undefined;
     const interaction = InteractionManager.runAfterInteractions(() => {
-      focusTimer = setTimeout(() => searchInputRef.current?.focus(), Platform.OS === 'web' ? 240 : 60);
+      if (disposed) return;
+      focusFrame = requestAnimationFrame(() => {
+        if (!disposed) searchInputRef.current?.focus();
+      });
     });
     return () => {
+      disposed = true;
       interaction.cancel();
-      if (focusTimer) clearTimeout(focusTimer);
+      if (focusFrame !== undefined) cancelAnimationFrame(focusFrame);
     };
   }, [searchOpen]);
 
@@ -431,12 +532,12 @@ export function SearchScreen({ navigation, route }: SearchProps) {
   }, []);
 
   useEffect(() => {
-    if (route.params?.categoryId) setCategory(route.params.categoryId);
+    if (route.params?.categoryId) setAppliedCategory(route.params.categoryId);
   }, [route.params?.categoryId]);
 
   useEffect(() => {
     if (!route.params?.showDeals) return;
-    setSaleOnly(true);
+    setAppliedSaleOnly(true);
     navigation.setParams({ filterRequestId: undefined, showDeals: undefined });
   }, [navigation, route.params?.filterRequestId, route.params?.showDeals]);
 
@@ -444,7 +545,7 @@ export function SearchScreen({ navigation, route }: SearchProps) {
     setLoading(true);
     const timer = setTimeout(() => setLoading(false), 800);
     return () => clearTimeout(timer);
-  }, [category, maxPrice, minPrice, saleOnly, sort, submittedQuery]);
+  }, [appliedCategory, appliedMaxPrice, appliedMinPrice, appliedSaleOnly, appliedSort, submittedQuery]);
 
   return (
     <Screen tabScreen>
@@ -495,11 +596,11 @@ export function SearchScreen({ navigation, route }: SearchProps) {
                 setSubmittedQuery('');
                 setDraftQuery('');
                 setSuggestionQuery('');
-                setCategory(null);
-                setSaleOnly(false);
-                setMinPrice(priceRangeMin);
-                setMaxPrice(priceRangeMax);
-                setSort('featured');
+                setAppliedCategory(null);
+                setAppliedSaleOnly(false);
+                setAppliedMinPrice(priceRangeMin);
+                setAppliedMaxPrice(priceRangeMax);
+                setAppliedSort('featured');
               }}
             />
           )}
@@ -509,8 +610,7 @@ export function SearchScreen({ navigation, route }: SearchProps) {
         <View style={styles.searchOverlay}>
           <Pressable accessibilityLabel="Cerrar sugerencias" accessibilityRole="button" onPress={dismissSearch} style={styles.searchScrim} />
           <View style={styles.searchModalFrame}>
-          {searchAnchorLayout ? (
-            <View style={[styles.searchModalAnchor, { top: searchAnchorLayout.y }]}>
+            <View style={[styles.searchModalAnchor, { top: searchAnchorLayout?.y ?? defaultAnchorY }]}>
               <View style={styles.searchBarForeground}>
                 <SearchBar
                   inputRef={searchInputRef}
@@ -534,7 +634,6 @@ export function SearchScreen({ navigation, route }: SearchProps) {
                 </ScrollView>
               </View>
             </View>
-          ) : null}
           </View>
         </View>
       </Modal>
@@ -561,10 +660,10 @@ export function SearchScreen({ navigation, route }: SearchProps) {
               </GestureDetector>
               <ScrollView contentContainerStyle={styles.filterContent} showsVerticalScrollIndicator={false}>
               <View style={styles.sheetHeader}><View><Text style={styles.sheetEyebrow}>PERSONALIZÁ TU BÚSQUEDA</Text><Text style={styles.sheetTitle}>Filtros</Text></View><Pressable accessibilityLabel="Cerrar filtros" accessibilityRole="button" onPress={closeFilters} style={styles.sheetClose}><Ionicons name="close" size={22} color={colors.ink} /></Pressable></View>
-              <View style={styles.filterSection}><Text style={styles.filterLabel}>Ordenar por</Text><View style={styles.optionWrap}>{([['featured', 'Relevancia'], ['low', 'Menor precio'], ['high', 'Mayor precio']] as const).map(([value, label]) => <Pressable accessibilityRole="radio" accessibilityState={{ checked: sort === value }} key={value} onPress={() => setSort(value)} style={[styles.filterOption, sort === value && styles.filterOptionActive]}><Text style={[styles.filterOptionText, sort === value && styles.filterOptionTextActive]}>{label}</Text></Pressable>)}</View></View>
-              <View style={styles.filterSection}><Text style={styles.filterLabel}>Rango de precio</Text><PriceRangeSlider minPrice={minPrice} maxPrice={maxPrice} onChange={(nextMin, nextMax) => { setMinPrice(nextMin); setMaxPrice(nextMax); }} /></View>
-              <View style={styles.toggleRow}><View><Text style={styles.filterLabel}>Solo productos en oferta</Text><Text style={styles.toggleHint}>Mostrá descuentos activos</Text></View><Switch accessibilityLabel="Solo productos en oferta" value={saleOnly} onValueChange={setSaleOnly} trackColor={{ false: colors.line, true: '#74C5BC' }} thumbColor={saleOnly ? colors.tealDark : colors.white} /></View>
-              <View style={styles.sheetActions}><Button label="Limpiar" secondary onPress={() => { setSaleOnly(false); setMinPrice(priceRangeMin); setMaxPrice(priceRangeMax); setSort('featured'); setCategory(null); }} /><Button label={`Ver ${results.length} productos`} onPress={closeFilters} /></View>
+              <View style={styles.filterSection}><Text style={styles.filterLabel}>Ordenar por</Text><View style={styles.optionWrap}>{([['featured', 'Relevancia'], ['low', 'Menor precio'], ['high', 'Mayor precio']] as const).map(([value, label]) => <Pressable accessibilityRole="radio" accessibilityState={{ checked: draftSort === value }} key={value} onPress={() => setDraftSort(value)} style={[styles.filterOption, draftSort === value && styles.filterOptionActive]}><Text style={[styles.filterOptionText, draftSort === value && styles.filterOptionTextActive]}>{label}</Text></Pressable>)}</View></View>
+              <View style={styles.filterSection}><Text style={styles.filterLabel}>Rango de precio</Text><PriceRangeSlider minPrice={draftMinPrice} maxPrice={draftMaxPrice} onChange={(nextMin, nextMax) => { setDraftMinPrice(nextMin); setDraftMaxPrice(nextMax); }} /></View>
+              <View style={styles.toggleRow}><View><Text style={styles.filterLabel}>Solo productos en oferta</Text><Text style={styles.toggleHint}>Mostrá descuentos activos</Text></View><Switch accessibilityLabel="Solo productos en oferta" value={draftSaleOnly} onValueChange={setDraftSaleOnly} trackColor={{ false: colors.line, true: '#74C5BC' }} thumbColor={draftSaleOnly ? colors.tealDark : colors.white} /></View>
+              <View style={styles.sheetActions}><Button label="Limpiar" secondary onPress={() => { setDraftSaleOnly(false); setDraftMinPrice(priceRangeMin); setDraftMaxPrice(priceRangeMax); setDraftSort('featured'); setDraftCategory(null); }} /><Button label="Aplicar" onPress={applyFilters} /></View>
               </ScrollView>
             </Reanimated.View>
           </View>
@@ -636,7 +735,8 @@ const styles = StyleSheet.create({
   priceSliderHitArea: { ...StyleSheet.absoluteFillObject, top: -12, bottom: -12 },
   priceSliderTrack: { height: 5, borderRadius: 3, backgroundColor: colors.line },
   priceSliderFill: { position: 'absolute', height: 5, borderRadius: 3, backgroundColor: colors.teal },
-  priceThumb: { position: 'absolute', top: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: colors.white, borderWidth: 3, borderColor: colors.tealDark, shadowColor: colors.ink, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.16, shadowRadius: 4, elevation: 3 },
+  priceThumbTouchTarget: { position: 'absolute', top: -6, width: 44, height: 44, justifyContent: 'center', alignItems: 'center', zIndex: 10 },
+  priceThumb: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.white, borderWidth: 3, borderColor: colors.tealDark, shadowColor: colors.ink, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.16, shadowRadius: 4, elevation: 3 },
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
   modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8,18,19,0.36)' },
   filterSheetFrame: { width: Platform.OS === 'web' ? 430 : '100%', maxWidth: '100%', maxHeight: '88%', alignSelf: 'center' },

@@ -1,0 +1,16 @@
+.section {
+  padding: clamp(3.75rem, 7vw, 6.5rem) 0;
+}
+
+.default {
+  background: var(--white);
+}
+
+.soft {
+  background: var(--surface);
+}
+
+.dark {
+  color: rgba(255, 255, 255, 0.82);
+  background: var(--ink);
+}

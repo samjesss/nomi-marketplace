@@ -42,6 +42,26 @@ const orderStatusIndex: Record<OrderStatus, number> = {
   disputed: 0,
 };
 
+type OrderStatusDetails = (typeof orderStatusContent)[OrderStatus];
+
+const unknownOrderStatus: OrderStatusDetails = {
+  label: 'Estado no disponible',
+  detail: 'Estamos actualizando el estado de tu pedido.',
+  icon: 'help-circle-outline',
+};
+
+function isKnownOrderStatus(status: OrderStatus | string | undefined): status is OrderStatus {
+  return typeof status === 'string' && Object.prototype.hasOwnProperty.call(orderStatusContent, status);
+}
+
+function getOrderStatusContent(status: OrderStatus | string | undefined): OrderStatusDetails {
+  return isKnownOrderStatus(status) ? orderStatusContent[status] : unknownOrderStatus;
+}
+
+function getOrderStatusIndex(status: OrderStatus | string | undefined): number {
+  return isKnownOrderStatus(status) ? orderStatusIndex[status] : 0;
+}
+
 export function OrdersScreen({ navigation }: OrdersProps) {
   const { isAuthenticated, purchases } = useApp();
   if (!isAuthenticated) return <Screen tabScreen><Text style={styles.pageTitle}>Mis pedidos</Text><EmptyState icon="receipt-outline" title="Ingresá para ver tus pedidos" body="Encontrarás el seguimiento y detalle de cada entrega en un solo lugar." action={<Button label="Iniciar sesión" onPress={() => navigation.navigate('Auth', { mode: 'login' })} />} /></Screen>;
@@ -52,11 +72,11 @@ export function OrdersScreen({ navigation }: OrdersProps) {
         <View key={purchase.id} style={styles.purchaseGroup}>
           <Pressable accessibilityRole="button" onPress={() => navigation.navigate('OrderTracking', { orderId: purchase.orders[0]!.id })} style={({ pressed }) => [styles.purchaseCard, pressed && styles.pressed]}><View><Text style={styles.purchaseEyebrow}>COMPRA {purchase.id}</Text><Text style={styles.purchaseTitle}>{purchase.orders.length} {purchase.orders.length === 1 ? 'pedido' : 'pedidos'} · {purchase.orders.length} {purchase.orders.length === 1 ? 'vendedor' : 'vendedores'}</Text></View><Ionicons name="chevron-forward" size={20} color={colors.muted} /></Pressable>
           {purchase.orders.map((order) => {
-            const content = orderStatusContent[order.status];
+            const content = getOrderStatusContent(order.status);
             return (
               <Pressable accessibilityRole="button" key={order.id} onPress={() => navigation.navigate('OrderTracking', { orderId: order.id })} style={styles.orderCard}>
                 <View style={[styles.orderIcon, content.highlight && styles.orderIconActive]}><Ionicons name={content.icon} size={26} color={content.highlight ? colors.white : colors.tealDark} /></View>
-                <View style={styles.orderCopy}><Text style={styles.orderId}>{order.id}</Text><Text style={styles.orderSeller}>{order.sellerName}</Text><Text style={[styles.orderStatus, content.highlight && styles.orderStatusActive]}>{content.label}</Text><Text style={styles.orderTime}>{order.status === 'pending_seller' ? content.detail : order.eta}</Text></View>
+                <View style={styles.orderCopy}><Text style={styles.orderId}>{order.id}</Text><Text style={styles.orderSeller}>{order.sellerName}</Text><Text style={[styles.orderStatus, content.highlight && styles.orderStatusActive]}>{content.label}</Text><Text style={styles.orderTime}>{order.status === 'pending_seller' || !isKnownOrderStatus(order.status) ? content.detail : order.eta}</Text></View>
                 <Ionicons name="chevron-forward" size={20} color={colors.muted} />
               </Pressable>
             );
@@ -72,8 +92,8 @@ export function OrderTrackingScreen({ route, navigation }: NativeStackScreenProp
   const { purchases } = useApp();
   const order = purchases.flatMap((purchase) => purchase.orders).find((item) => item.id === route.params.orderId);
   if (!order) return <Screen header={<View style={styles.trackingTop}><Pressable accessibilityLabel="Volver" accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.back}><Ionicons name="arrow-back" size={22} color={colors.ink} /></Pressable><Text style={styles.trackingTitle}>Seguimiento</Text></View>}><EmptyState icon="receipt-outline" title="No encontramos este pedido" body="Volvé a Mis pedidos para elegir una compra disponible." /></Screen>;
-  const content = orderStatusContent[order.status];
-  const statusIndex = orderStatusIndex[order.status];
+  const content = getOrderStatusContent(order.status);
+  const statusIndex = getOrderStatusIndex(order.status);
   const active = statusIndex >= orderStatusIndex.collected;
   return (
     <Screen
@@ -94,7 +114,7 @@ export function OrderTrackingScreen({ route, navigation }: NativeStackScreenProp
       <View style={styles.trackingCard}>
         <Text style={styles.trackingEyebrow}>ESTADO ACTUAL</Text>
         <Text style={styles.trackingStatus}>{content.label}</Text>
-        <Text style={styles.trackingEta}>{order.status === 'pending_seller' ? content.detail : order.eta}</Text>
+        <Text style={styles.trackingEta}>{order.status === 'pending_seller' || !isKnownOrderStatus(order.status) ? content.detail : order.eta}</Text>
         <View style={styles.trackingNote}><Ionicons name="information-circle-outline" size={20} color={colors.tealDark} /><Text style={styles.trackingNoteText}>{active ? 'El seguimiento GPS aparecerá cuando el pedido salga a última milla.' : 'Si el producto no está disponible, el pago protegido se reversa automáticamente.'}</Text></View>
         <View style={styles.timeline}>
           <TimelineItem active={statusIndex === 0} complete detail="Lunes · 10:12 a. m." label="Compra y pago protegidos" />

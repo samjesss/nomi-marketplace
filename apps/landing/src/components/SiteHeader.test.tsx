@@ -6,7 +6,7 @@ import { InterestProvider } from './InterestExperience';
 import { SiteHeader } from './SiteHeader';
 
 describe('SiteHeader', () => {
-  it('abre el menú como desplegable y lo cierra con Escape', async () => {
+  it('presenta acciones para compradores y vendedores, abre el menú móvil y lo cierra con Escape', async () => {
     const user = userEvent.setup();
     render(
       <InterestProvider>
@@ -16,12 +16,14 @@ describe('SiteHeader', () => {
 
     const toggle = screen.getByRole('button', { name: 'Abrir menú' });
     expect(toggle).toHaveAttribute('aria-controls', 'mobile-navigation');
-    expect(screen.getAllByRole('button', { name: 'Quiero vender' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Comprar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Vender' })).toBeInTheDocument();
 
     await user.click(toggle);
 
     expect(screen.getByRole('navigation', { name: 'Navegación móvil' })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'Menú de navegación' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Quiero comprar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Quiero vender' })).toBeInTheDocument();
 
     await user.keyboard('{Escape}');
 

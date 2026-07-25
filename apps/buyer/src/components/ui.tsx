@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { type PropsWithChildren, type ReactNode, type RefObject } from 'react';
+import { Image as ExpoImage } from 'expo-image';
+import { type PropsWithChildren, type ReactNode, type RefObject, useState } from 'react';
 import {
-  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -79,6 +79,8 @@ export function NomiMark({ light = false, compact = false }: { light?: boolean; 
 export function ProductVisual({ product, style, compact = false }: { product: Product; style?: StyleProp<ViewStyle>; compact?: boolean }) {
   const category = categoryById(product.categoryId);
   const source = productImageById(product.id);
+  const [imageError, setImageError] = useState(false);
+
   return (
     <View style={[styles.productVisual, { backgroundColor: category?.color ?? colors.mint }, style]}>
       <View style={styles.visualOrbLarge} />
@@ -86,7 +88,17 @@ export function ProductVisual({ product, style, compact = false }: { product: Pr
       <View style={[styles.visualIcon, compact && styles.visualIconCompact]}>
         <Ionicons name={(category?.icon ?? 'cube-outline') as keyof typeof Ionicons.glyphMap} size={compact ? 23 : 34} color={colors.ink} />
       </View>
-      {source ? <Image accessibilityIgnoresInvertColors fadeDuration={0} resizeMode="cover" source={source} style={styles.productPhoto} /> : null}
+      {source && !imageError ? (
+        <ExpoImage
+          accessibilityLabel={product.title}
+          cachePolicy="memory-disk"
+          contentFit="cover"
+          onError={() => setImageError(true)}
+          source={source}
+          style={styles.productPhoto}
+          transition={150}
+        />
+      ) : null}
       {!compact ? <View style={styles.visualCategoryBadge}><Text numberOfLines={1} style={styles.visualCategory}>{category?.name ?? 'NOMI'}</Text></View> : null}
       {!compact ? <Text style={styles.visualCode}>#{product.id.toUpperCase()}</Text> : null}
     </View>

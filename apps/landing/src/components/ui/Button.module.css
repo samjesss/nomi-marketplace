@@ -1,0 +1,82 @@
+.button {
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 3px;
+}
+
+.primary {
+  color: var(--white);
+  background: var(--ink);
+}
+
+.primary:hover {
+  color: var(--white);
+  background: var(--teal-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(7, 47, 49, 0.18);
+}
+
+.secondary {
+  border-color: rgba(7, 47, 49, 0.22);
+  color: var(--ink);
+  background: var(--white);
+}
+
+.secondary:hover {
+  border-color: var(--teal);
+  color: var(--teal-dark);
+  background: var(--mint);
+  transform: translateY(-2px);
+}
+
+.light {
+  color: var(--ink);
+  background: var(--white);
+}
+
+.light:hover {
+  color: var(--ink-deep);
+  background: var(--mint);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.ghost {
+  border-color: transparent;
+  color: var(--teal-dark);
+  background: transparent;
+}
+
+.ghost:hover {
+  color: var(--ink);
+  background: var(--mint);
+}
+
+@media (max-width: 520px) {
+  .fullWidthMobile {
+    width: 100%;
+  }
+}

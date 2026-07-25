@@ -46,8 +46,9 @@ export function InterestProvider({ children }: PropsWithChildren) {
   };
 
   useEffect(() => {
-    if (!role || !dialogRef.current) return;
-    dialogRef.current.showModal();
+    const dialog = dialogRef.current;
+    if (!role || !dialog) return;
+    if (!dialog.open) dialog.showModal();
     document.body.classList.add('modal-open');
     return () => document.body.classList.remove('modal-open');
   }, [role]);

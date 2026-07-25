@@ -20,7 +20,7 @@ const policySections = [
   {
     id: 'cash',
     icon: 'cash-outline' as const,
-    title: 'Pago contra entrega',
+    title: 'Efectivo',
     summary: 'Disponible con reglas distintas y cobertura limitada.',
     detail: 'En el prototipo se habilita para compras de hasta C$5,000 dentro de zonas admitidas de Managua. El dinero se cobra al entregar y no funciona como custodia previa. La elegibilidad final dependerá del perfil del comprador, producto, zona y operación logística.',
   },

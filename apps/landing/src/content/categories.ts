@@ -1,7 +1,4 @@
-import Image from 'next/image';
-import styles from './LocalBusinessesShowcase.module.css';
-
-type Collection = {
+export type CategoryItem = {
   id: string;
   number: string;
   title: string;
@@ -11,7 +8,7 @@ type Collection = {
   imageAlt: string;
 };
 
-const collections: Collection[] = [
+export const localCategories: CategoryItem[] = [
   {
     id: 'ceramica',
     number: '01',
@@ -19,7 +16,7 @@ const collections: Collection[] = [
     category: 'Cerámica local',
     description: 'Tazas y objetos cotidianos que suman calma, color y carácter al hogar.',
     image: '/images/products/ceramic-cups.webp',
-    imageAlt: 'Tazas de cerámica sobre una mesa',
+    imageAlt: 'Tazas de cerámica artesanales sobre una mesa',
   },
   {
     id: 'moda-ligera',
@@ -49,32 +46,3 @@ const collections: Collection[] = [
     imageAlt: 'Taza y granos de café nicaragüense',
   },
 ];
-
-export function LocalBusinessesShowcase() {
-  return (
-    <div className={styles.grid}>
-      {collections.map((collection) => (
-        <article className={styles.card} key={collection.id}>
-          <div className={styles.imageWrap}>
-            <Image
-              alt={collection.imageAlt}
-              className={styles.image}
-              height={360}
-              sizes="(max-width: 768px) 100vw, 50vw"
-              src={collection.image}
-              width={540}
-            />
-            <span className={styles.categoryPill}>{collection.category}</span>
-          </div>
-          <div className={styles.content}>
-            <div className={styles.titleRow}>
-              <span aria-hidden="true" className={styles.collectionNumber}>{collection.number}</span>
-              <h3 className={styles.name}>{collection.title}</h3>
-            </div>
-            <p className={styles.tagline}>{collection.description}</p>
-          </div>
-        </article>
-      ))}
-    </div>
-  );
-}

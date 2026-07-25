@@ -325,8 +325,8 @@ export function CheckoutScreen({ navigation }: NativeStackScreenProps<RootStackP
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('PaymentMethods', { selectMode: true })} style={styles.managePayment}><Text style={styles.managePaymentText}>{selectedPaymentMethod ? 'Cambiar método' : 'Configurar método'}</Text><Ionicons name="chevron-forward" size={16} color={colors.tealDark} /></Pressable>
       </View>
-      {cashEligible ? <Pressable accessibilityRole="radio" accessibilityState={{ checked: paymentMethod === 'cash' }} onPress={() => setPaymentMethod('cash')} style={[styles.cashPayment, paymentMethod === 'cash' && styles.cashPaymentActive]}><View style={styles.cashIcon}><Ionicons name="cash-outline" size={22} color={colors.ink} /></View><View style={styles.paymentCopy}><Text style={styles.paymentTitle}>Pago contra entrega</Text><Text style={styles.paymentBody}>Pagás al recibir · máximo C$5,000 · zona admitida</Text></View><View style={styles.paymentRadio}>{paymentMethod === 'cash' ? <View style={styles.paymentRadioDot} /> : null}</View></Pressable> : <View style={styles.cashUnavailable}><Ionicons name="lock-closed-outline" size={19} color={colors.muted} /><View style={styles.paymentCopy}><Text style={styles.cashUnavailableTitle}>Contra entrega no disponible</Text><Text style={styles.paymentBody}>{cartSubtotal > 5000 ? 'El total supera C$5,000.' : 'La cobertura extendida requiere pago protegido.'}</Text></View></View>}
-      <Pressable accessibilityRole="button" onPress={() => navigation.navigate('BuyerProtection')} style={styles.protection}><Ionicons name="shield-checkmark" size={29} color={colors.success} /><View style={styles.protectionCopy}><Text style={styles.protectionTitle}>{paymentMethod === 'protected' ? 'Tu compra está protegida' : 'Reglas de pago al recibir'}</Text><Text style={styles.protectionBody}>{paymentMethod === 'protected' ? 'Cada pedido puede confirmarse, cancelarse o reclamarse por separado.' : 'El cobro ocurre en la entrega y no existe custodia previa del dinero.'}</Text></View><Ionicons name="chevron-forward" size={17} color={colors.success} /></Pressable>
+      {cashEligible ? <Pressable accessibilityRole="radio" accessibilityState={{ checked: paymentMethod === 'cash' }} onPress={() => setPaymentMethod('cash')} style={[styles.cashPayment, paymentMethod === 'cash' && styles.cashPaymentActive]}><View style={styles.cashIcon}><Ionicons name="cash-outline" size={22} color={colors.ink} /></View><View style={styles.paymentCopy}><Text style={styles.paymentTitle}>Efectivo</Text><Text style={styles.paymentBody}>Pagás al recibir · máximo C$5,000 · zona admitida</Text></View><View style={styles.paymentRadio}>{paymentMethod === 'cash' ? <View style={styles.paymentRadioDot} /> : null}</View></Pressable> : <View style={styles.cashUnavailable}><Ionicons name="lock-closed-outline" size={19} color={colors.muted} /><View style={styles.paymentCopy}><Text style={styles.cashUnavailableTitle}>Efectivo no disponible</Text><Text style={styles.paymentBody}>{cartSubtotal > 5000 ? 'El total en efectivo supera C$5,000.' : 'La cobertura extendida requiere pago protegido.'}</Text></View></View>}
+      <Pressable accessibilityRole="button" onPress={() => navigation.navigate('BuyerProtection')} style={styles.protection}><Ionicons name="shield-checkmark" size={29} color={colors.success} /><View style={styles.protectionCopy}><Text style={styles.protectionTitle}>{paymentMethod === 'protected' ? 'Tu compra está protegida' : 'Reglas de pago en efectivo'}</Text><Text style={styles.protectionBody}>{paymentMethod === 'protected' ? 'Cada pedido puede confirmarse, cancelarse o reclamarse por separado.' : 'El cobro en efectivo ocurre en la entrega y no existe custodia previa del dinero.'}</Text></View><Ionicons name="chevron-forward" size={17} color={colors.success} /></Pressable>
 
       <Text style={styles.checkoutStep}>2 · PRODUCTOS POR VENDEDOR</Text>
       {orderGroups.map((group, index) => {
@@ -439,6 +439,8 @@ export function OrderSuccessScreen({ route, navigation }: NativeStackScreenProps
 
   }, [animationWidth, reducedMotion]);
 
+  const purchaseId = route.params.purchaseId;
+
   useEffect(() => {
     if (!animationDone) return undefined;
 
@@ -447,14 +449,14 @@ export function OrderSuccessScreen({ route, navigation }: NativeStackScreenProps
     const pushTimer = setTimeout(() => {
       triggerMockPush(
         "NOMI - ¡Pedido Recibido!",
-        "Tu pedido NOMI-2607 ya fue enviado a los vendedores para su confirmación."
+        `Tu pedido ${purchaseId} ya fue enviado a los vendedores para su confirmación.`
       );
     }, reducedMotion
       ? orderSuccessMotion.reducedNotificationAfterConfirmation
       : orderSuccessMotion.notificationAfterConfirmation);
 
     return () => clearTimeout(pushTimer);
-  }, [animationDone, reducedMotion, triggerMockPush]);
+  }, [animationDone, purchaseId, reducedMotion, triggerMockPush]);
 
   const packageStyle = useAnimatedStyle(() => ({
     transform: [
@@ -734,7 +736,7 @@ const styles = StyleSheet.create({
   confirmingText: { color: colors.white, fontFamily: fonts.displayBold, fontSize: 20, marginTop: spacing.md },
   cartBadge: { position: 'absolute', top: -4, right: -4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: colors.coral, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: colors.white },
   cartBadgeText: { color: colors.white, fontFamily: fonts.bodyBold, fontSize: 9 },
-  freeShippingCard: { backgroundColor: colors.mint, borderRadius: radii.md, padding: spacing.md, marginHorizontal: spacing.lg, marginBottom: spacing.md },
+  freeShippingCard: { backgroundColor: colors.mint, borderRadius: radii.md, padding: spacing.md, marginTop: spacing.md, marginBottom: spacing.sm },
   freeShippingHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   freeShippingText: { flex: 1, color: colors.ink, fontFamily: fonts.bodySemiBold, fontSize: 12 },
   progressBarTrack: { height: 5, borderRadius: 3, backgroundColor: 'rgba(7,147,146,0.2)', marginTop: 8, overflow: 'hidden' },

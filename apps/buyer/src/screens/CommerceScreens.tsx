@@ -2,9 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Asset } from 'expo-asset';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import Reanimated, {
   useSharedValue,
@@ -21,12 +20,12 @@ import { Button, EmptyState, PageHeader, ProductCard, ProductVisual, Screen, Tex
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { productById, products, sellerById } from '../data/catalog';
 import { reviewsForProduct } from '../data/experience';
-import { productImageById } from '../data/productImages';
 import { canUseCashOnDelivery, FREE_SHIPPING_THRESHOLD, getCartVariantLabel, groupCartBySeller, quoteCartDeliveries, quoteDelivery } from '../domain/commerce';
 import { motion } from '../motion';
 import { useApp } from '../store/AppContext';
 import { colors, fonts, formatMoney, radii, shadow, spacing } from '../theme';
 import type { MainTabsParamList, RootStackParamList } from '../types';
+import { createProductSharePayload, productShareFeedback, shareProduct } from '../utils/productSharing';
 
 export function ProductScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'Product'>) {
   const product = productById(route.params.productId);
@@ -35,9 +34,12 @@ export function ProductScreen({ route, navigation }: NativeStackScreenProps<Root
   const [selectedSize, setSelectedSize] = useState(product?.sizes?.[0]);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState<string>();
   const addScale = useSharedValue(1);
   const toastTranslateY = useSharedValue(200);
   const toastTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shareInProgress = useRef(false);
 
   useEffect(() => {
     if (added) {
@@ -69,25 +71,26 @@ export function ProductScreen({ route, navigation }: NativeStackScreenProps<Root
   }, selectedAddress);
   const previewReviews = reviewsForProduct(product.id).slice(0, 2);
   const handleShareProduct = async () => {
-    const message = `${product.title} en NOMI · ${formatMoney(product.price)}`;
-    const imageSource = productImageById(product.id);
-
+    if (shareInProgress.current) return;
+    shareInProgress.current = true;
+    setSharing(true);
+    setShareFeedback(undefined);
     try {
-      if (Platform.OS === 'ios' && typeof imageSource === 'number') {
-        const asset = Asset.fromModule(imageSource);
-        await asset.downloadAsync();
-        const imageUri = asset.localUri ?? asset.uri;
-        if (imageUri) {
-          await Share.share({ message, url: imageUri });
-          return;
-        }
-      }
+      const payload = createProductSharePayload({ priceLabel: formatMoney(product.price), title: product.title });
+      const result = Platform.OS === 'web'
+        ? await shareProduct(payload, 'web')
+        : await shareProduct(payload, 'native', { textShare: ({ title, text }) => Share.share({ message: text, title }) });
+      const feedback = productShareFeedback(result);
+      setShareFeedback(feedback);
+      if (feedback && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(feedback);
     } catch {
-      // If the local file cannot be prepared, sharing the product copy still
-      // gives the user a useful result instead of failing the action.
+      const feedback = 'No pudimos compartir el producto. Intent\u00E1 de nuevo.';
+      setShareFeedback(feedback);
+      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(feedback);
+    } finally {
+      shareInProgress.current = false;
+      setSharing(false);
     }
-
-    await Share.share({ message });
   };
   const handleAddToCart = () => {
     addToCart(product.id, { quantity, color: selectedColor, size: selectedSize });
@@ -104,7 +107,7 @@ export function ProductScreen({ route, navigation }: NativeStackScreenProps<Root
       <View style={styles.productTopActions}>
         <Pressable accessibilityLabel="Volver" accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.circleButton}><Ionicons name="arrow-back" size={21} color={colors.ink} /></Pressable>
         <View style={styles.productActionGroup}>
-          <Pressable accessibilityLabel="Compartir producto" accessibilityRole="button" onPress={handleShareProduct} style={styles.circleButton}><Ionicons name="share-outline" size={21} color={colors.ink} /></Pressable>
+          <Pressable accessibilityLabel="Compartir producto" accessibilityRole="button" accessibilityState={{ busy: sharing, disabled: sharing }} disabled={sharing} onPress={handleShareProduct} style={[styles.circleButton, sharing && styles.shareButtonDisabled]}><Ionicons name="share-outline" size={21} color={colors.ink} /></Pressable>
           <Pressable accessibilityLabel={favorite ? 'Quitar de favoritos' : 'Añadir a favoritos'} accessibilityRole="button" onPress={() => toggleFavorite(product.id)} style={styles.circleButton}><Ionicons name={favorite ? 'heart' : 'heart-outline'} size={22} color={favorite ? colors.coral : colors.ink} /></Pressable>
           <Pressable accessibilityLabel="Ir al carrito" accessibilityRole="button" onPress={() => navigation.navigate('Cart')} style={styles.circleButton}>
             <Ionicons name="cart-outline" size={22} color={colors.ink} />
@@ -116,6 +119,7 @@ export function ProductScreen({ route, navigation }: NativeStackScreenProps<Root
           </Pressable>
         </View>
       </View>
+      {shareFeedback ? <View accessibilityLiveRegion="polite" style={styles.shareFeedback}><Text style={styles.shareFeedbackText}>{shareFeedback}</Text></View> : null}
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.productContent}>
         <ProductVisual product={product} style={styles.productHero} />
         <View style={styles.productInfo}>
@@ -538,6 +542,9 @@ const styles = StyleSheet.create({
   productTopActions: { minHeight: 62, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.line, zIndex: 20 },
   productActionGroup: { flexDirection: 'row', gap: spacing.sm },
   circleButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center', ...shadow },
+  shareButtonDisabled: { opacity: 0.5 },
+  shareFeedback: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: colors.mint, borderBottomWidth: 1, borderBottomColor: colors.line },
+  shareFeedbackText: { color: colors.ink, fontFamily: fonts.bodySemiBold, fontSize: 12, lineHeight: 17 },
   productHero: { width: '100%', aspectRatio: 1, backgroundColor: colors.surface },
   productInfo: { padding: spacing.lg },
   productMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },

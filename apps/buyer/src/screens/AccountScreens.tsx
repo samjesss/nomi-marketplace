@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { CompositeScreenProps } from '@react-navigation/native';
+import { useIsFocused, type CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SignOutConfirmationModal } from '../components/SignOutConfirmationModal';
 import { Button, EmptyState, NomiMark, Screen, Text } from '../components/ui';
@@ -164,14 +166,59 @@ const menuItems = [
   ['shield-checkmark-outline', 'Protección y privacidad', 'protection'],
 ] as const;
 
+const profilePatternSequence: Array<{ name: keyof typeof Ionicons.glyphMap; color: string; rotation: string }> = [
+  { name: 'storefront', color: colors.white, rotation: '-12deg' },
+  { name: 'bag-handle', color: '#8FE0D5', rotation: '12deg' },
+  { name: 'cart', color: colors.white, rotation: '-10deg' },
+  { name: 'pricetag', color: '#8FE0D5', rotation: '0deg' },
+  { name: 'cube', color: '#8FE0D5', rotation: '11deg' },
+  { name: 'card', color: colors.white, rotation: '-12deg' },
+];
+const profilePatternRows = [0, 1, 2, 3, 4] as const;
+const profilePatternColumns = Array.from({ length: 11 }, (_, column) => column);
+const profilePatternTileWidth = 52;
+const profilePatternRowHeight = 44;
+const profilePatternDiagonalOffset = 22;
+
+function ProfileHeaderPattern() {
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" accessible={false} pointerEvents="none" style={styles.profilePattern}>
+      {profilePatternRows.map((row) => (
+        <View key={row} style={[styles.profilePatternRow, { top: row * profilePatternRowHeight, transform: [{ translateX: row * profilePatternDiagonalOffset }] }]}>
+          {profilePatternColumns.map((column) => {
+            const item = profilePatternSequence[(row + column) % profilePatternSequence.length]!;
+            return <View key={`${row}-${column}`} style={styles.profilePatternTile}><Ionicons color={item.color} name={item.name} size={30} style={[styles.profilePatternIcon, { transform: [{ rotate: item.rotation }] }]} /></View>;
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function ProfileScreen({ navigation }: ProfileProps) {
   const { isAuthenticated, profile, signOut, unreadNotificationCount } = useApp();
   const [signOutOpen, setSignOutOpen] = useState(false);
+  const insets = useSafeAreaInsets();
+  const isFocused = useIsFocused();
   const initials = profile.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('') || 'N';
-  if (!isAuthenticated) return <Screen tabScreen><View style={styles.guestHeader}><NomiMark /><Text style={styles.guestTitle}>Tu cuenta NOMI</Text><Text style={styles.guestBody}>Guardá direcciones, seguí pedidos y comprá con pago protegido.</Text><Button label="Iniciar sesión" onPress={() => navigation.navigate('Auth', { mode: 'login' })} /><Button label="Crear cuenta" secondary onPress={() => navigation.navigate('Auth', { mode: 'register' })} /></View></Screen>;
+  if (!isAuthenticated) return <><StatusBar style="dark" /><Screen tabScreen><View style={styles.guestHeader}><NomiMark /><Text style={styles.guestTitle}>Tu cuenta NOMI</Text><Text style={styles.guestBody}>Guardá direcciones, seguí pedidos y comprá con pago protegido.</Text><Button label="Iniciar sesión" onPress={() => navigation.navigate('Auth', { mode: 'login' })} /><Button label="Crear cuenta" secondary onPress={() => navigation.navigate('Auth', { mode: 'register' })} /></View></Screen></>;
   return (
-    <Screen tabScreen style={styles.profileScreen}>
-      <LinearGradient colors={[colors.inkDeep, colors.tealDark]} style={styles.profileHeader}><NomiMark light /><View style={styles.profileIdentity}><View style={styles.profileAvatar}><Text style={styles.profileInitials}>{initials}</Text></View><View><Text style={styles.profileName}>{profile.name}</Text><Text style={styles.profileEmail}>{profile.email}</Text></View></View></LinearGradient>
+    <>
+      <StatusBar style={isFocused ? 'light' : 'dark'} />
+      <SafeAreaView edges={['left', 'right']} style={styles.profileSafe}>
+        <LinearGradient colors={[colors.inkDeep, colors.tealDark]} style={[styles.profileHeader, { paddingTop: insets.top + spacing.lg }]}>
+          <ProfileHeaderPattern />
+          <NomiMark light />
+          <View style={styles.profileIdentity}><View style={styles.profileAvatar}><Text style={styles.profileInitials}>{initials}</Text></View><View><Text style={styles.profileName}>{profile.name}</Text><Text style={styles.profileEmail}>{profile.email}</Text></View></View>
+        </LinearGradient>
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          contentContainerStyle={styles.profileContent}
+          keyboardDismissMode="interactive"
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          style={styles.profileScroll}
+        >
       <View style={styles.menu}>{menuItems.map(([icon, label, destination]) => <Pressable accessibilityRole="button" key={label} onPress={() => {
         if (destination === 'personal') navigation.navigate('PersonalInfo');
         if (destination === 'payments') navigation.navigate('PaymentMethods');
@@ -186,6 +233,7 @@ export function ProfileScreen({ navigation }: ProfileProps) {
         <Text style={styles.signOutText}>Cerrar sesión</Text>
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />
       </Pressable>
+        </ScrollView>
       <SignOutConfirmationModal
         onCancel={() => setSignOutOpen(false)}
         onConfirm={() => {
@@ -194,7 +242,8 @@ export function ProfileScreen({ navigation }: ProfileProps) {
         }}
         visible={signOutOpen}
       />
-    </Screen>
+      </SafeAreaView>
+    </>
   );
 }
 
@@ -261,8 +310,14 @@ const styles = StyleSheet.create({
   guestHeader: { paddingTop: 70, gap: spacing.lg },
   guestTitle: { color: colors.ink, fontFamily: fonts.displayHeavy, fontSize: 37, marginTop: spacing.xl },
   guestBody: { color: colors.muted, fontSize: 16, lineHeight: 24, marginBottom: spacing.md },
-  profileScreen: { paddingHorizontal: 0 },
-  profileHeader: { padding: spacing.xl, paddingTop: spacing.lg, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
+  profileSafe: { flex: 1, backgroundColor: colors.white },
+  profileScroll: { flex: 1 },
+  profileContent: { paddingBottom: spacing.xl },
+  profileHeader: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xl, borderBottomLeftRadius: 28, borderBottomRightRadius: 28, overflow: 'hidden' },
+  profilePattern: { ...StyleSheet.absoluteFillObject },
+  profilePatternRow: { position: 'absolute', left: -52, flexDirection: 'row' },
+  profilePatternTile: { width: profilePatternTileWidth, height: profilePatternRowHeight, alignItems: 'center', justifyContent: 'center' },
+  profilePatternIcon: { opacity: 0.12 },
   profileIdentity: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', marginTop: spacing.xl },
   profileAvatar: { width: 62, height: 62, borderRadius: 31, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   profileInitials: { color: colors.ink, fontFamily: fonts.displayBold, fontSize: 19 },
